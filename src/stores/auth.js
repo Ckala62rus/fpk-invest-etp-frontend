@@ -117,7 +117,7 @@ export const useAuthStore = defineStore('auth', () => {
      * Вход по ИНН и паролю, затем загрузка профиля.
      *
      * @param {{ inn: string, password: string }} credentials Учётные данные
-     * @returns {Promise<{ ok: boolean, message?: string }>} Результат и текст ошибки с API
+     * @returns {Promise<{ ok: boolean, message?: string, accountStatus?: string, verificationEmail?: string }>} Результат и данные для UI
      */
     async function login(credentials) {
         isSubmitting.value = true;
@@ -129,6 +129,7 @@ export const useAuthStore = defineStore('auth', () => {
         } catch (error) {
             // Сразу из ответа axios — не через пустой errors: []
             const apiMessage = error?.response?.data?.message;
+            const apiErrors = error?.response?.data?.errors;
             authError.value = extractError(error);
             isAuth.value = false;
             user.value = null;
@@ -137,6 +138,12 @@ export const useAuthStore = defineStore('auth', () => {
                 message: (typeof apiMessage === 'string' && apiMessage.trim() !== '')
                     ? apiMessage
                     : firstAuthErrorMessage(),
+                accountStatus: typeof apiErrors?.account_status === 'string'
+                    ? apiErrors.account_status
+                    : undefined,
+                verificationEmail: typeof apiErrors?.verification_email === 'string'
+                    ? apiErrors.verification_email
+                    : undefined,
             };
         } finally {
             isSubmitting.value = false;

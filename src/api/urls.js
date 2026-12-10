@@ -13,6 +13,7 @@ const urls = {
     // --- Auth ---
     login: '/auth/login',
     register: '/auth/register',
+    emailVerificationResend: '/auth/email/resend',
     logout: '/auth/logout',
     me: '/auth/me',
     passwordForgot: '/auth/password/forgot',

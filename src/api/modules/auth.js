@@ -30,6 +30,17 @@ const register = async (payload) => {
 };
 
 /**
+ * Повторная отправка ссылки подтверждения email.
+ *
+ * @param {{ email: string }} payload Email пользователя
+ * @returns {Promise<import('axios').AxiosResponse>}
+ */
+const resendEmailVerification = async (payload) => {
+    await fetchCsrfCookie();
+    return apiClient.post(urls.emailVerificationResend, payload);
+};
+
+/**
  * Текущий пользователь с ролями и профилем (сессия cookie).
  *
  * @returns {Promise<import('axios').AxiosResponse>}
@@ -82,6 +93,7 @@ const passwordAdminRequest = async (payload) => {
 export default {
     login,
     register,
+    resendEmailVerification,
     me,
     logout,
     passwordForgot,

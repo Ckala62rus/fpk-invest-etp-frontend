@@ -7,6 +7,7 @@ import { reactive, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { useAuthStore } from '@/stores/auth';
+import authApi from '@/api/modules/auth';
 import { ENTITY_TYPES } from '@/constants/procedure';
 import { mapLaravelErrorsToFields } from '@/helpers/format';
 
@@ -65,6 +66,10 @@ const rules = {
 
 /** Успешная регистрация — показать инструкцию про письмо */
 const registeredOk = ref(false);
+/** Email, на который была успешно отправлена ссылка подтверждения. */
+const registeredEmail = ref('');
+/** Состояние отдельной кнопки повторной отправки письма. */
+const resendLoading = ref(false);
 
 /**
  * Проставляет ошибки бэка в serverErrors для отображения под полями.
@@ -133,15 +138,34 @@ async function onSubmit() {
         return;
     }
 
-    const { ok } = await auth.register(buildPayload());
+    const payload = buildPayload();
+    const { ok } = await auth.register(payload);
     if (!ok) {
         applyServerErrors();
         ElMessage.error('Проверьте поля формы');
         return;
     }
 
+    registeredEmail.value = payload.email;
     registeredOk.value = true;
     ElMessage.success('Регистрация принята. Проверьте почту.');
+}
+
+/**
+ * Повторно запрашивает ссылку подтверждения для email успешной регистрации.
+ *
+ * @returns {Promise<void>}
+ */
+async function resendEmailVerification() {
+    resendLoading.value = true;
+    try {
+        const { data } = await authApi.resendEmailVerification({ email: registeredEmail.value });
+        ElMessage.success(data.message || 'Если адрес ожидает подтверждения, письмо отправлено.');
+    } catch (e) {
+        ElMessage.error(e?.response?.data?.message || 'Не удалось отправить письмо. Попробуйте позже.');
+    } finally {
+        resendLoading.value = false;
+    }
 }
 </script>
 
@@ -152,11 +176,19 @@ async function onSubmit() {
           <h1 class="text-dark mb-3">Проверьте email</h1>
         </div>
         <p>
-          Мы отправили письмо для подтверждения адреса.
+          Мы отправили письмо для подтверждения адреса <strong>{{ registeredEmail }}</strong>.
           После подтверждения администратор одобрит доступ к площадке.
         </p>
         <p class="muted">В dev письма смотрите в MailHog: http://localhost:8025</p>
-        <el-button type="primary" class="w-100" @click="$router.push({ name: 'login' })">
+        <el-button
+          type="primary"
+          class="w-100 mb-3"
+          :loading="resendLoading"
+          @click="resendEmailVerification"
+        >
+          Отправить письмо повторно
+        </el-button>
+        <el-button class="w-100" @click="$router.push({ name: 'login' })">
           К входу
         </el-button>
       </template>

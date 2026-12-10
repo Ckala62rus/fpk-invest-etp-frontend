@@ -31,6 +31,12 @@ const routes = [
         meta: { layout: 'auth', guestOnly: true, title: 'Регистрация' },
     },
     {
+        path: '/email/resend',
+        name: 'email.resend',
+        component: () => import('@/pages/auth/ResendEmailVerificationPage.vue'),
+        meta: { layout: 'auth', guestOnly: true, title: 'Подтверждение email' },
+    },
+    {
         path: '/password/forgot',
         name: 'password.forgot',
         component: () => import('@/pages/auth/ForgotPasswordPage.vue'),

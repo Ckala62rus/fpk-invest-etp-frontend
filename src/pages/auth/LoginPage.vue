@@ -2,10 +2,11 @@
 /**
  * Форма входа по ИНН и паролю — полноэкранный Metronic-каркас (AuthLayout).
  */
-import { reactive, ref } from 'vue';
+import { onUnmounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { useAuthStore } from '@/stores/auth';
+import authApi from '@/api/modules/auth';
 
 const auth = useAuthStore();
 const router = useRouter();
@@ -17,6 +18,10 @@ const form = reactive({
 });
 
 const formRef = ref(null);
+const pendingVerificationEmail = ref('');
+const resendLoading = ref(false);
+const resendCooldown = ref(0);
+let resendCooldownTimer = null;
 
 const rules = {
     inn: [{ required: true, message: 'Укажите ИНН', trigger: 'blur' }],
@@ -33,15 +38,24 @@ async function onSubmit() {
         return;
     }
 
+    pendingVerificationEmail.value = '';
+    resendCooldown.value = 0;
+    clearInterval(resendCooldownTimer);
+    resendCooldownTimer = null;
+
     const result = await auth.login({
         inn: form.inn.trim(),
         password: form.password,
     });
 
     if (!result.ok) {
+        if (result.accountStatus === 'pending_email' && result.verificationEmail) {
+            pendingVerificationEmail.value = result.verificationEmail;
+        }
+
         ElMessage.error(
             result.message
-            || 'Не удалось войти. Если email подтверждён — дождитесь одобрения администратором.',
+            || 'Не удалось войти. Если email подтверждён — дождитесь одобрения администратора.',
         );
         return;
     }
@@ -61,6 +75,47 @@ async function onSubmit() {
         auth.isAdminArea ? { name: 'admin.dashboard' } : { name: 'cabinet' },
     );
 }
+
+/**
+ * Отправляет новую ссылку подтверждения после проверки ИНН и пароля на сервере.
+ *
+ * @returns {Promise<void>}
+ */
+function startResendCooldown() {
+    resendCooldown.value = 30;
+    clearInterval(resendCooldownTimer);
+
+    resendCooldownTimer = setInterval(() => {
+        resendCooldown.value -= 1;
+        if (resendCooldown.value <= 0) {
+            clearInterval(resendCooldownTimer);
+            resendCooldownTimer = null;
+        }
+    }, 1000);
+}
+
+async function resendEmailVerification() {
+    if (!pendingVerificationEmail.value || resendCooldown.value > 0) {
+        return;
+    }
+
+    resendLoading.value = true;
+    try {
+        const { data } = await authApi.resendEmailVerification({
+            email: pendingVerificationEmail.value,
+        });
+        startResendCooldown();
+        ElMessage.success(data.message || 'Если адрес ожидает подтверждения, письмо отправлено.');
+    } catch (e) {
+        ElMessage.error(e?.response?.data?.message || 'Не удалось отправить письмо. Попробуйте позже.');
+    } finally {
+        resendLoading.value = false;
+    }
+}
+
+onUnmounted(() => {
+    clearInterval(resendCooldownTimer);
+});
 </script>
 
 <template>
@@ -120,4 +175,29 @@ async function onSubmit() {
       </el-button>
     </div>
   </el-form>
+
+  <div v-if="pendingVerificationEmail" class="alert alert-warning mt-8">
+    <p class="mb-3">
+      Email ещё не подтверждён. Мы можем отправить новую ссылку на
+      <strong>{{ pendingVerificationEmail }}</strong>.
+    </p>
+    <el-button
+      type="warning"
+      :loading="resendLoading"
+      :disabled="resendCooldown > 0"
+      @click="resendEmailVerification"
+    >
+      {{ resendCooldown > 0
+        ? `Письмо отправлено. Повторить через ${resendCooldown} с.`
+        : 'Отправить письмо подтверждения повторно' }}
+    </el-button>
+  </div>
+
+  <div v-if="!pendingVerificationEmail" class="mt-8">
+    <router-link :to="{ name: 'email.resend' }" custom v-slot="{ navigate }">
+      <el-button class="w-100" size="large" plain @click="navigate">
+        Отправить письмо подтверждения повторно
+      </el-button>
+    </router-link>
+  </div>
 </template>
