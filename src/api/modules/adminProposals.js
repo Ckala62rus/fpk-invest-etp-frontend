@@ -19,6 +19,18 @@ const list = (procedureId) => apiClient.get(urls.adminProcedureProposals(procedu
 const show = (procedureId, proposalId) => apiClient.get(urls.adminProcedureProposal(procedureId, proposalId));
 
 /**
+ * Фиксирует решение о допуске или отклонении КП.
+ * @param {number|string} procedureId ID ТЗП
+ * @param {number|string} proposalId ID КП
+ * @param {{ decision: 'admit'|'reject', reason: string, clarification_deadline?: string|null }} payload Решение
+ * @returns {Promise<import('axios').AxiosResponse>}
+ */
+const decideAdmission = async (procedureId, proposalId, payload) => {
+    await fetchCsrfCookie();
+    return apiClient.post(urls.adminProposalAdmissionDecision(procedureId, proposalId), payload);
+};
+
+/**
  * @param {number|string} procedureId ID ТЗП
  * @param {number|string} proposalId ID КП
  * @returns {Promise<import('axios').AxiosResponse>}
@@ -59,6 +71,7 @@ const downloadDocument = (procedureId, proposalId, documentId, options = {}) => 
 export default {
     list,
     show,
+    decideAdmission,
     listMessages,
     sendMessage,
     downloadDocument,

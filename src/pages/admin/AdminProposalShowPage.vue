@@ -5,7 +5,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
-import { Download, User, View } from '@element-plus/icons-vue';
+import { CircleCheck, CircleClose, Download, User, View } from '@element-plus/icons-vue';
 import adminProposalsApi from '@/api/modules/adminProposals';
 import { ROLES } from '@/constants/roles';
 import { useAuthStore } from '@/stores/auth';
@@ -22,12 +22,21 @@ const router = useRouter();
 const procedureId = computed(() => route.params.id);
 const proposalId = computed(() => route.params.proposalId);
 const canMessage = computed(() => auth.hasRole([ROLES.SUPER_ADMIN, ROLES.TRADE_ADMIN]));
+const canDecideAdmission = computed(() => (
+    auth.hasRole([ROLES.SUPER_ADMIN, ROLES.TRADE_ADMIN])
+    && !proposal.value?.content_hidden
+    && ['submitted', 'under_review'].includes(proposal.value?.status)
+));
 
 const loading = ref(false);
 const proposal = ref(null);
 const messages = ref([]);
 const messageText = ref('');
 const sending = ref(false);
+const admissionDialogVisible = ref(false);
+const admissionDecision = ref('admit');
+const admissionReason = ref('');
+const decidingAdmission = ref(false);
 
 const orgDialogVisible = ref(false);
 /** @type {import('vue').Ref<number|string|null>} */
@@ -121,6 +130,42 @@ function openParticipantCard() {
 }
 
 /**
+ * @param {'admit'|'reject'} decision Решение о допуске
+ * @returns {void}
+ */
+function openAdmissionDialog(decision) {
+    admissionDecision.value = decision;
+    admissionReason.value = '';
+    admissionDialogVisible.value = true;
+}
+
+/**
+ * @returns {Promise<void>}
+ */
+async function submitAdmissionDecision() {
+    const reason = admissionReason.value.trim();
+    if (reason.length < 3) {
+        ElMessage.warning('Укажите причину не менее чем из 3 символов');
+        return;
+    }
+
+    decidingAdmission.value = true;
+    try {
+        const { data } = await adminProposalsApi.decideAdmission(procedureId.value, proposalId.value, {
+            decision: admissionDecision.value,
+            reason,
+        });
+        admissionDialogVisible.value = false;
+        ElMessage.success(data.message || 'Решение сохранено');
+        await load();
+    } catch (e) {
+        ElMessage.error(apiErrorMessage(e, 'Не удалось сохранить решение'));
+    } finally {
+        decidingAdmission.value = false;
+    }
+}
+
+/**
  * @returns {Promise<void>}
  */
 async function onSend() {
@@ -179,6 +224,39 @@ watch([procedureId, proposalId], load);
         <el-icon class="mr"><User /></el-icon>
         Профиль участника и документы организации
       </el-button>
+
+      <section v-if="proposal.admission_decision" class="admission-decision mb">
+        <h2>Решение о допуске</h2>
+        <el-descriptions :column="1" border>
+          <el-descriptions-item label="Решение">
+            {{ proposal.admission_decision.decision_label || proposal.admission_decision.decision }}
+          </el-descriptions-item>
+          <el-descriptions-item label="Причина">
+            {{ proposal.admission_decision.reason }}
+          </el-descriptions-item>
+          <el-descriptions-item label="Принял решение">
+            {{ proposal.admission_decision.decided_by_user?.email || '—' }}
+          </el-descriptions-item>
+          <el-descriptions-item label="Дата решения">
+            {{ formatDateTime(proposal.admission_decision.decided_at) }}
+          </el-descriptions-item>
+        </el-descriptions>
+      </section>
+
+      <section v-else-if="canDecideAdmission" class="admission-actions mb">
+        <h2>Решение о допуске</h2>
+        <p class="muted">Проверьте КП и документы участника. После сохранения решение изменить нельзя.</p>
+        <div class="admission-actions__buttons">
+          <el-button type="success" @click="openAdmissionDialog('admit')">
+            <el-icon><CircleCheck /></el-icon>
+            Допустить к участию
+          </el-button>
+          <el-button type="danger" plain @click="openAdmissionDialog('reject')">
+            <el-icon><CircleClose /></el-icon>
+            Отклонить КП
+          </el-button>
+        </div>
+      </section>
 
       <el-alert
         v-if="proposal.content_hidden"
@@ -241,6 +319,41 @@ watch([procedureId, proposalId], load);
       </template>
     </template>
 
+    <el-dialog
+      v-model="admissionDialogVisible"
+      :title="admissionDecision === 'admit' ? 'Допустить участника' : 'Отклонить КП'"
+      width="460px"
+      :close-on-click-modal="false"
+    >
+      <p class="dialog-hint">
+        {{ admissionDecision === 'admit'
+          ? 'Участник будет допущен к дальнейшему участию в процедуре.'
+          : 'Участник не будет допущен к дальнейшему участию в процедуре.' }}
+      </p>
+      <el-form label-position="top">
+        <el-form-item label="Причина решения" required>
+          <el-input
+            v-model="admissionReason"
+            type="textarea"
+            :rows="4"
+            maxlength="5000"
+            show-word-limit
+            placeholder="Укажите причину не менее чем из 3 символов"
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button :disabled="decidingAdmission" @click="admissionDialogVisible = false">Отмена</el-button>
+        <el-button
+          :type="admissionDecision === 'admit' ? 'success' : 'danger'"
+          :loading="decidingAdmission"
+          @click="submitAdmissionDecision"
+        >
+          {{ admissionDecision === 'admit' ? 'Допустить' : 'Отклонить' }}
+        </el-button>
+      </template>
+    </el-dialog>
+
     <UserOrgDialog v-model="orgDialogVisible" :user-id="orgDialogUserId" />
   </div>
 </template>
@@ -264,5 +377,21 @@ h2 {
 
 .mr {
   margin-right: 0.35rem;
+}
+
+.admission-actions {
+  border-left: 3px solid #409eff;
+  padding: 0.25rem 0 0.25rem 1rem;
+}
+
+.admission-actions__buttons {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.dialog-hint {
+  margin-top: 0;
+  color: #4b5563;
 }
 </style>
