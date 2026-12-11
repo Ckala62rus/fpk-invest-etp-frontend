@@ -33,8 +33,7 @@ const proposal = ref(null);
 const messages = ref([]);
 const messageText = ref('');
 const sending = ref(false);
-const admissionDialogVisible = ref(false);
-const admissionDecision = ref('admit');
+const rejectAdmissionDialogVisible = ref(false);
 const admissionReason = ref('');
 const decidingAdmission = ref(false);
 
@@ -130,19 +129,36 @@ function openParticipantCard() {
 }
 
 /**
- * @param {'admit'|'reject'} decision Решение о допуске
+ * Допускает участника без дополнительного комментария.
+ * @returns {Promise<void>}
+ */
+async function admitProposal() {
+    decidingAdmission.value = true;
+    try {
+        const { data } = await adminProposalsApi.decideAdmission(procedureId.value, proposalId.value, {
+            decision: 'admit',
+        });
+        ElMessage.success(data.message || 'Участник допущен');
+        await load();
+    } catch (e) {
+        ElMessage.error(apiErrorMessage(e, 'Не удалось допустить участника'));
+    } finally {
+        decidingAdmission.value = false;
+    }
+}
+
+/**
  * @returns {void}
  */
-function openAdmissionDialog(decision) {
-    admissionDecision.value = decision;
+function openRejectAdmissionDialog() {
     admissionReason.value = '';
-    admissionDialogVisible.value = true;
+    rejectAdmissionDialogVisible.value = true;
 }
 
 /**
  * @returns {Promise<void>}
  */
-async function submitAdmissionDecision() {
+async function submitRejectAdmission() {
     const reason = admissionReason.value.trim();
     if (reason.length < 3) {
         ElMessage.warning('Укажите причину не менее чем из 3 символов');
@@ -152,14 +168,14 @@ async function submitAdmissionDecision() {
     decidingAdmission.value = true;
     try {
         const { data } = await adminProposalsApi.decideAdmission(procedureId.value, proposalId.value, {
-            decision: admissionDecision.value,
+            decision: 'reject',
             reason,
         });
-        admissionDialogVisible.value = false;
-        ElMessage.success(data.message || 'Решение сохранено');
+        rejectAdmissionDialogVisible.value = false;
+        ElMessage.success(data.message || 'КП отклонено');
         await load();
     } catch (e) {
-        ElMessage.error(apiErrorMessage(e, 'Не удалось сохранить решение'));
+        ElMessage.error(apiErrorMessage(e, 'Не удалось отклонить КП'));
     } finally {
         decidingAdmission.value = false;
     }
@@ -247,11 +263,11 @@ watch([procedureId, proposalId], load);
         <h2>Решение о допуске</h2>
         <p class="muted">Проверьте КП и документы участника. После сохранения решение изменить нельзя.</p>
         <div class="admission-actions__buttons">
-          <el-button type="success" @click="openAdmissionDialog('admit')">
+          <el-button type="success" :loading="decidingAdmission" @click="admitProposal">
             <el-icon><CircleCheck /></el-icon>
             Допустить к участию
           </el-button>
-          <el-button type="danger" plain @click="openAdmissionDialog('reject')">
+          <el-button type="danger" plain :disabled="decidingAdmission" @click="openRejectAdmissionDialog">
             <el-icon><CircleClose /></el-icon>
             Отклонить КП
           </el-button>
@@ -320,16 +336,12 @@ watch([procedureId, proposalId], load);
     </template>
 
     <el-dialog
-      v-model="admissionDialogVisible"
-      :title="admissionDecision === 'admit' ? 'Допустить участника' : 'Отклонить КП'"
+      v-model="rejectAdmissionDialogVisible"
+      title="Отклонить КП"
       width="460px"
       :close-on-click-modal="false"
     >
-      <p class="dialog-hint">
-        {{ admissionDecision === 'admit'
-          ? 'Участник будет допущен к дальнейшему участию в процедуре.'
-          : 'Участник не будет допущен к дальнейшему участию в процедуре.' }}
-      </p>
+      <p class="dialog-hint">Участник не будет допущен к дальнейшему участию в процедуре.</p>
       <el-form label-position="top">
         <el-form-item label="Причина решения" required>
           <el-input
@@ -343,13 +355,9 @@ watch([procedureId, proposalId], load);
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button :disabled="decidingAdmission" @click="admissionDialogVisible = false">Отмена</el-button>
-        <el-button
-          :type="admissionDecision === 'admit' ? 'success' : 'danger'"
-          :loading="decidingAdmission"
-          @click="submitAdmissionDecision"
-        >
-          {{ admissionDecision === 'admit' ? 'Допустить' : 'Отклонить' }}
+        <el-button :disabled="decidingAdmission" @click="rejectAdmissionDialogVisible = false">Отмена</el-button>
+        <el-button type="danger" :loading="decidingAdmission" @click="submitRejectAdmission">
+          Отклонить
         </el-button>
       </template>
     </el-dialog>
