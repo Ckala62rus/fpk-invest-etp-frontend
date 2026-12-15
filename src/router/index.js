@@ -206,7 +206,8 @@ const routes = [
             layout: 'admin',
             requiresAuth: true,
             roles: [...ADMIN_ROLES],
-            title: 'Пользователи',
+            contentWidth: 'fluid',
+            title: 'Контрагенты',
         },
     },
     {
@@ -217,6 +218,7 @@ const routes = [
             layout: 'admin',
             requiresAuth: true,
             roles: [ROLES.SUPER_ADMIN],
+            contentWidth: 'fluid',
             title: 'Сотрудники',
         },
     },

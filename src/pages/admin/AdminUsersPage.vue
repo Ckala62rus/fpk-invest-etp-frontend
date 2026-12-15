@@ -340,7 +340,14 @@ watch(() => pagination.page, load);
 
 <template>
   <div class="etp-card" v-loading="loading">
-    <h1>Пользователи</h1>
+    <div class="page-head">
+      <div>
+        <p class="page-kicker">Реестр контрагентов</p>
+        <h1>Контрагенты</h1>
+        <p class="page-description">Проверяйте регистрацию, статус доступа и роли участников торгов.</p>
+      </div>
+      <div class="page-total">Всего: <strong>{{ pagination.total }}</strong></div>
+    </div>
 
     <el-form inline class="filters" @submit.prevent="onFilter">
       <el-form-item label="Поиск">
@@ -366,14 +373,14 @@ watch(() => pagination.page, load);
           {{ profileOf(row)?.name || '—' }}
         </template>
       </el-table-column>
-      <el-table-column label="Тип" width="130">
+      <el-table-column label="Тип" width="130" class-name="optional-column" label-class-name="optional-column">
         <template #default="{ row }">
           {{ entityTypeLabel(profileOf(row)?.entity_type) }}
         </template>
       </el-table-column>
-      <el-table-column prop="inn" label="ИНН" width="130" />
-      <el-table-column prop="email" label="Email" min-width="160" />
-      <el-table-column label="Телефон" width="130">
+      <el-table-column prop="inn" label="ИНН" width="130" class-name="optional-column" label-class-name="optional-column" />
+      <el-table-column prop="email" label="Email" min-width="180" />
+      <el-table-column label="Телефон" width="130" class-name="optional-column" label-class-name="optional-column">
         <template #default="{ row }">
           {{ profileOf(row)?.phone || '—' }}
         </template>
@@ -388,7 +395,7 @@ watch(() => pagination.page, load);
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="Роли" min-width="180">
+      <el-table-column label="Роли" min-width="180" class-name="optional-column" label-class-name="optional-column">
         <template #default="{ row }">
           <el-tag v-for="r in (row.roles || [])" :key="r" size="small" class="tag">
             {{ roleLabel(r) }}
@@ -590,8 +597,89 @@ watch(() => pagination.page, load);
 </template>
 
 <style scoped>
+.page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid #e9edf3;
+}
+
+.page-kicker {
+  margin: 0 0 0.35rem;
+  color: #7e8299;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.page-head h1 {
+  margin: 0;
+}
+
+.page-description {
+  margin: 0.45rem 0 0;
+  color: #7e8299;
+}
+
+.page-total {
+  flex: 0 0 auto;
+  padding: 0.5rem 0.75rem;
+  color: #5e6278;
+  background: #f5f8fa;
+  border-radius: 0.475rem;
+  font-size: 0.875rem;
+}
+
 .filters {
-  margin-bottom: 1rem;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.filters :deep(.el-form-item) {
+  margin-right: 0;
+  margin-bottom: 0;
+}
+
+.filters :deep(.el-form-item:first-child) {
+  flex: 1 1 280px;
+}
+
+.filters :deep(.el-input) {
+  width: 100%;
+}
+
+@media (max-width: 1100px) {
+  .optional-column {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .page-head {
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .filters {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .filters :deep(.el-form-item),
+  .filters :deep(.el-select),
+  .filters :deep(.el-button) {
+    width: 100% !important;
+  }
+
+  .optional-column {
+    display: none;
+  }
 }
 
 .tag {

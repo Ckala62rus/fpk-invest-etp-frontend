@@ -3,11 +3,12 @@
  * Layout админки в стиле Metronic aside-dark + header.
  */
 import { computed } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import { ROLES, roleLabel } from '@/constants/roles';
 
 const auth = useAuthStore();
+const route = useRoute();
 const router = useRouter();
 
 const isSuperAdmin = computed(() => auth.hasRole(ROLES.SUPER_ADMIN));
@@ -148,7 +149,7 @@ async function onLogout() {
           </div>
         </div>
         <div class="content d-flex flex-column flex-column-fluid">
-          <div class="container-xxl" id="kt_content_container">
+          <div :class="route.meta.contentWidth === 'fluid' ? 'container-fluid' : 'container-xxl'" id="kt_content_container">
             <slot />
           </div>
         </div>
