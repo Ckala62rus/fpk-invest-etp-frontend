@@ -152,7 +152,7 @@ watch(() => pagination.page, load);
   <div class="etp-card" v-loading="loading">
     <div class="head">
       <h1>ТЗП (торгово-закупочные процедуры)</h1>
-      <el-button v-if="canWrite" type="primary" @click="createVisible = true">Создать черновик</el-button>
+      <el-button v-if="canWrite" type="primary" @click="createVisible = true">Создать</el-button>
     </div>
 
     <el-form inline @submit.prevent="onFilter">

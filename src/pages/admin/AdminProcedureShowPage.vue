@@ -156,23 +156,34 @@ async function onDeleteDocument(documentId) {
 }
 
 /**
- * @returns {Promise<void>}
+ * @returns {Record<string, string|null>}
  */
-async function onSave() {
+function procedurePayload() {
+    return {
+        title: form.title,
+        description: form.description,
+        customer_contact_name: form.customer_contact_name || null,
+        customer_contact_email: form.customer_contact_email || null,
+        starts_at: form.starts_at || null,
+        ends_at: form.ends_at || null,
+    };
+}
+
+/**
+ * @param {boolean} [withMessage=true] Показывать уведомление об обычном сохранении
+ * @returns {Promise<boolean>} Сохранены ли данные
+ */
+async function saveProcedure(withMessage = true) {
     saving.value = true;
     try {
-        await adminProceduresApi.update(id.value, {
-            title: form.title,
-            description: form.description,
-            customer_contact_name: form.customer_contact_name || null,
-            customer_contact_email: form.customer_contact_email || null,
-            starts_at: form.starts_at || null,
-            ends_at: form.ends_at || null,
-        });
-        ElMessage.success('Сохранено');
-        await load();
+        await adminProceduresApi.update(id.value, procedurePayload());
+        if (withMessage) {
+            ElMessage.success('Сохранено');
+        }
+        return true;
     } catch (e) {
         ElMessage.error(e?.response?.data?.message || 'Ошибка сохранения');
+        return false;
     } finally {
         saving.value = false;
     }
@@ -181,15 +192,30 @@ async function onSave() {
 /**
  * @returns {Promise<void>}
  */
+async function onSave() {
+    if (await saveProcedure()) {
+        await load();
+    }
+}
+
+/**
+ * @returns {Promise<void>}
+ */
 async function onPublish() {
-    await ElMessageBox.confirm('Опубликовать?', 'Публикация');
     try {
+        await ElMessageBox.confirm(
+            'Текущие изменения, включая даты, будут сохранены перед публикацией. Продолжить?',
+            'Публикация',
+        );
+        if (!await saveProcedure(false)) {
+            return;
+        }
         await adminProceduresApi.publish(id.value);
         ElMessage.success('Опубликовано');
         await load();
     } catch (e) {
         if (e !== 'cancel') {
-            ElMessage.error(e?.response?.data?.message || 'Ошибка');
+            ElMessage.error(e?.response?.data?.message || 'Ошибка публикации');
         }
     }
 }
@@ -261,7 +287,7 @@ watch(id, load);
           type="success"
           @click="onPublish"
         >
-          Опубликовать
+          Сохранить и опубликовать
         </el-button>
         <el-button
           v-if="!isAuction"
