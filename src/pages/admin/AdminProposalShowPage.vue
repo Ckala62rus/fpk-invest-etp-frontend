@@ -25,6 +25,16 @@ const router = useRouter();
 const procedureId = computed(() => route.params.id);
 const proposalId = computed(() => route.params.proposalId);
 const canMessage = computed(() => auth.hasRole([ROLES.SUPER_ADMIN, ROLES.TRADE_ADMIN]));
+const canSendChatMessage = computed(() => canMessage.value && ['submitted', 'under_review', 'clarification'].includes(proposal.value?.status));
+const chatReadOnlyHint = computed(() => {
+    if (proposal.value?.status === 'admitted') {
+        return 'КП допущено. Переписка сохранена для истории и доступна только для чтения.';
+    }
+    if (proposal.value?.status === 'rejected') {
+        return 'КП отклонено. Переписка сохранена для истории и доступна только для чтения.';
+    }
+    return '';
+});
 const canDecideAdmission = computed(() => (
     auth.hasRole([ROLES.SUPER_ADMIN, ROLES.TRADE_ADMIN])
     && !proposal.value?.content_hidden
@@ -336,12 +346,13 @@ watch([procedureId, proposalId], load);
         </el-table>
       </template>
 
-      <h2>Переписка</h2>
-       <ProposalChat :messages="messages" :current-user-id="auth.user?.id" />
-       <template v-if="canMessage">
-         <el-input v-model="messageText" type="textarea" :rows="3" class="mt" />
-         <el-button type="primary" class="mt" :loading="sending" @click="onSend">Отправить</el-button>
-       </template>
+       <h2>Переписка</h2>
+        <ProposalChat :messages="messages" :current-user-id="auth.user?.id" />
+        <el-alert v-if="chatReadOnlyHint" :title="chatReadOnlyHint" type="info" :closable="false" class="mt" />
+        <template v-if="canSendChatMessage">
+          <el-input v-model="messageText" type="textarea" :rows="3" class="mt" />
+          <el-button type="primary" class="mt" :loading="sending" @click="onSend">Отправить</el-button>
+        </template>
     </template>
 
     <el-dialog

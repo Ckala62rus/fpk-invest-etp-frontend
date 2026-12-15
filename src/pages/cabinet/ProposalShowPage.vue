@@ -40,6 +40,16 @@ const procedureDocuments = computed(() => {
     const list = proposal.value?.procedure?.documents;
     return Array.isArray(list) ? list : [];
 });
+const canSendChatMessage = computed(() => ['submitted', 'under_review', 'clarification'].includes(proposal.value?.status));
+const chatReadOnlyHint = computed(() => {
+    if (proposal.value?.status === 'admitted') {
+        return 'КП допущено. Переписка сохранена для истории и доступна только для чтения.';
+    }
+    if (proposal.value?.status === 'rejected') {
+        return 'КП отклонено. Переписка сохранена для истории и доступна только для чтения.';
+    }
+    return '';
+});
 
 /**
  * @returns {Promise<void>}
@@ -318,10 +328,13 @@ watch(proposalId, load);
         </el-table-column>
       </el-table>
 
-      <h2 class="mt">Переписка с администратором</h2>
-       <ProposalChat :messages="messages" :current-user-id="auth.user?.id" />
-       <el-input v-model="messageText" type="textarea" :rows="3" placeholder="Текст сообщения" class="mt" />
-       <el-button type="primary" class="mt" :loading="sending" @click="onSend">Отправить</el-button>
+       <h2 class="mt">Переписка с администратором</h2>
+        <ProposalChat :messages="messages" :current-user-id="auth.user?.id" />
+        <el-alert v-if="chatReadOnlyHint" :title="chatReadOnlyHint" type="info" :closable="false" class="mt" />
+        <template v-if="canSendChatMessage">
+          <el-input v-model="messageText" type="textarea" :rows="3" placeholder="Текст сообщения" class="mt" />
+          <el-button type="primary" class="mt" :loading="sending" @click="onSend">Отправить</el-button>
+        </template>
     </template>
   </div>
 </template>
