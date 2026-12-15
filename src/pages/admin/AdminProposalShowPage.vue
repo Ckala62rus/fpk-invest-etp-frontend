@@ -14,8 +14,11 @@ import { isPdfFile, openBlobInNewTab, saveBlobAsFile } from '@/helpers/files';
 import EtpIconButton from '@/components/ui/EtpIconButton.vue';
 import ProposalChat from '@/components/ui/ProposalChat.vue';
 import UserOrgDialog from '@/components/admin/UserOrgDialog.vue';
+import proposalMessageNotificationsApi from '@/api/modules/proposalMessageNotifications';
+import { useProposalMessageNotificationsStore } from '@/stores/proposalMessageNotifications';
 
 const auth = useAuthStore();
+const notifications = useProposalMessageNotificationsStore();
 const route = useRoute();
 const router = useRouter();
 
@@ -47,6 +50,11 @@ let pollTimer = null;
 /**
  * @returns {Promise<void>}
  */
+async function markMessagesRead() {
+    await proposalMessageNotificationsApi.markAdminRead(procedureId.value, proposalId.value);
+    notifications.refresh();
+}
+
 async function loadMessagesQuiet() {
     try {
         const m = await adminProposalsApi.listMessages(
@@ -72,6 +80,7 @@ async function load() {
         ]);
         proposal.value = p.data.data ?? null;
         messages.value = Array.isArray(m.data.data) ? m.data.data : [];
+        await markMessagesRead();
     } catch (e) {
         ElMessage.error(apiErrorMessage(e, 'Не удалось открыть КП'));
         proposal.value = null;
@@ -328,11 +337,11 @@ watch([procedureId, proposalId], load);
       </template>
 
       <h2>Переписка</h2>
-      <ProposalChat :messages="messages" :current-user-id="auth.user?.id" />
-      <template v-if="canMessage">
-        <el-input v-model="messageText" type="textarea" :rows="3" class="mt" />
-        <el-button type="primary" class="mt" :loading="sending" @click="onSend">Отправить</el-button>
-      </template>
+       <ProposalChat :messages="messages" :current-user-id="auth.user?.id" />
+       <template v-if="canMessage">
+         <el-input v-model="messageText" type="textarea" :rows="3" class="mt" />
+         <el-button type="primary" class="mt" :loading="sending" @click="onSend">Отправить</el-button>
+       </template>
     </template>
 
     <el-dialog

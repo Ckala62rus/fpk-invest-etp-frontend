@@ -17,8 +17,11 @@ import { isPdfFile, openBlobInNewTab, saveBlobAsFile } from '@/helpers/files';
 import { useAuthStore } from '@/stores/auth';
 import EtpIconButton from '@/components/ui/EtpIconButton.vue';
 import ProposalChat from '@/components/ui/ProposalChat.vue';
+import proposalMessageNotificationsApi from '@/api/modules/proposalMessageNotifications';
+import { useProposalMessageNotificationsStore } from '@/stores/proposalMessageNotifications';
 
 const auth = useAuthStore();
+const notifications = useProposalMessageNotificationsStore();
 const route = useRoute();
 const proposalId = computed(() => route.params.id);
 
@@ -41,6 +44,11 @@ const procedureDocuments = computed(() => {
 /**
  * @returns {Promise<void>}
  */
+async function markMessagesRead() {
+    await proposalMessageNotificationsApi.markParticipantRead(proposalId.value);
+    notifications.refresh();
+}
+
 async function loadMessagesQuiet() {
     try {
         const msgRes = await proposalsApi.listMessages(proposalId.value, { skipGlobalLoader: true });
@@ -68,6 +76,7 @@ async function load() {
         ]);
         documents.value = Array.isArray(docsRes.data.data) ? docsRes.data.data : [];
         messages.value = Array.isArray(msgRes.data.data) ? msgRes.data.data : [];
+        await markMessagesRead();
     } catch (e) {
         ElMessage.error(apiErrorMessage(e, 'Не удалось открыть КП'));
         proposal.value = null;
@@ -310,9 +319,9 @@ watch(proposalId, load);
       </el-table>
 
       <h2 class="mt">Переписка с администратором</h2>
-      <ProposalChat :messages="messages" :current-user-id="auth.user?.id" />
-      <el-input v-model="messageText" type="textarea" :rows="3" placeholder="Текст сообщения" class="mt" />
-      <el-button type="primary" class="mt" :loading="sending" @click="onSend">Отправить</el-button>
+       <ProposalChat :messages="messages" :current-user-id="auth.user?.id" />
+       <el-input v-model="messageText" type="textarea" :rows="3" placeholder="Текст сообщения" class="mt" />
+       <el-button type="primary" class="mt" :loading="sending" @click="onSend">Отправить</el-button>
     </template>
   </div>
 </template>

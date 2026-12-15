@@ -63,6 +63,13 @@ const urls = {
     proposalDocumentDownload: (proposalId, documentId) => `/proposals/${proposalId}/documents/${documentId}/download`,
     proposalMessages: (proposalId) => `/proposals/${proposalId}/messages`,
 
+    // --- Уведомления переписки по КП ---
+    proposalMessageNotifications: '/proposal-message-notifications',
+    proposalMessageNotificationRead: (notificationId) => `/proposal-message-notifications/${notificationId}/read`,
+    proposalMessageNotificationsReadAll: '/proposal-message-notifications/read-all',
+    proposalMessagesRead: (proposalId) => `/proposals/${proposalId}/messages/read`,
+    adminProposalMessagesRead: (procedureId, proposalId) => `/admin/procedures/${procedureId}/proposals/${proposalId}/messages/read`,
+
     // --- Админка ---
     adminEmployees: '/admin/employees',
     adminEmployee: (id) => `/admin/employees/${id}`,

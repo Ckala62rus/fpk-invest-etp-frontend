@@ -5,6 +5,7 @@
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
+import ProposalMessageNotificationBell from '@/components/ui/ProposalMessageNotificationBell.vue';
 
 const auth = useAuthStore();
 const router = useRouter();
@@ -83,7 +84,10 @@ async function onLogout() {
         <div class="header align-items-stretch bg-white border-bottom">
           <div class="container-fluid d-flex align-items-center justify-content-between min-h-65px">
             <h1 class="text-dark fw-bolder fs-3 my-1">Личный кабинет</h1>
-            <span class="text-gray-600 fw-bold">{{ displayName }}</span>
+             <div class="d-flex align-items-center gap-3">
+               <ProposalMessageNotificationBell area="cabinet" />
+               <span class="text-gray-600 fw-bold">{{ displayName }}</span>
+             </div>
           </div>
         </div>
         <div class="content d-flex flex-column flex-column-fluid">
