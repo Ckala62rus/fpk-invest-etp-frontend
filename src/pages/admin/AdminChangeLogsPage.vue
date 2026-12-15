@@ -11,7 +11,6 @@ import { ROLES } from '@/constants/roles';
 import { useAuthStore } from '@/stores/auth';
 import { formatDateTime } from '@/helpers/format';
 import EtpIconButton from '@/components/ui/EtpIconButton.vue';
-import ProcedureSectionTabs from '@/components/admin/ProcedureSectionTabs.vue';
 
 const auth = useAuthStore();
 const route = useRoute();
@@ -95,8 +94,7 @@ watch(procedureId, load);
 </script>
 
 <template>
-  <div class="etp-card" v-loading="loading">
-    <ProcedureSectionTabs :procedure-id="procedureId" />
+  <div v-loading="loading">
     <h1>Изменения документации #{{ procedureId }}</h1>
     <p class="muted">Согласование правок опубликованной ТЗП (роли: аудитор, главный администратор).</p>
 

@@ -17,7 +17,6 @@ import { auctionTradeBadge } from '@/helpers/auctionTrade';
 import { confirmAction } from '@/helpers/confirm';
 import { isPdfFile, openBlobInNewTab, saveBlobAsFile } from '@/helpers/files';
 import EtpIconButton from '@/components/ui/EtpIconButton.vue';
-import ProcedureSectionTabs from '@/components/admin/ProcedureSectionTabs.vue';
 
 const auth = useAuthStore();
 const route = useRoute();
@@ -261,7 +260,7 @@ watch(id, load);
 </script>
 
 <template>
-  <div class="etp-card" v-loading="loading">
+  <div v-loading="loading">
     <el-button link type="primary" @click="router.push({ name: 'admin.procedures' })">
       ← К списку
     </el-button>
@@ -307,8 +306,6 @@ watch(id, load);
           Вид участника
         </el-button>
       </el-space>
-
-      <ProcedureSectionTabs :procedure-id="procedure.id" :procedure-type="procedure.type" />
 
       <el-alert
         class="mb"

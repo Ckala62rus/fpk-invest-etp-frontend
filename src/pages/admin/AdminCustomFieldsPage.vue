@@ -10,7 +10,6 @@ import adminProcedureExtrasApi from '@/api/modules/adminProcedureExtras';
 import { ROLES } from '@/constants/roles';
 import { useAuthStore } from '@/stores/auth';
 import EtpIconButton from '@/components/ui/EtpIconButton.vue';
-import ProcedureSectionTabs from '@/components/admin/ProcedureSectionTabs.vue';
 
 const auth = useAuthStore();
 const route = useRoute();
@@ -181,9 +180,7 @@ watch(procedureId, load);
 </script>
 
 <template>
-  <div class="etp-card" v-loading="loading">
-    <ProcedureSectionTabs :procedure-id="procedureId" />
-
+  <div v-loading="loading">
     <div class="head">
       <h1>Настраиваемые поля</h1>
       <el-button v-if="canWrite" type="primary" @click="openCreate">Добавить</el-button>

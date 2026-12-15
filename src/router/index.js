@@ -246,25 +246,50 @@ const routes = [
     },
     {
         path: '/admin/procedures/:id',
-        name: 'admin.procedures.show',
-        component: () => import('@/pages/admin/AdminProcedureShowPage.vue'),
+        component: () => import('@/pages/admin/AdminProcedureWorkspace.vue'),
         meta: {
             layout: 'admin',
             requiresAuth: true,
             roles: [...ADMIN_ROLES],
-            title: 'ТЗП',
         },
-    },
-    {
-        path: '/admin/procedures/:id/proposals',
-        name: 'admin.proposals',
-        component: () => import('@/pages/admin/AdminProposalsPage.vue'),
-        meta: {
-            layout: 'admin',
-            requiresAuth: true,
-            roles: [...ADMIN_ROLES],
-            title: 'КП процедуры',
-        },
+        children: [
+            {
+                path: '',
+                name: 'admin.procedures.show',
+                component: () => import('@/pages/admin/AdminProcedureShowPage.vue'),
+                meta: { title: 'ТЗП' },
+            },
+            {
+                path: 'proposals',
+                name: 'admin.proposals',
+                component: () => import('@/pages/admin/AdminProposalsPage.vue'),
+                meta: { title: 'КП процедуры' },
+            },
+            {
+                path: 'extra-conditions',
+                name: 'admin.procedureExtraConditions',
+                component: () => import('@/pages/admin/AdminProcedureExtraConditionsPage.vue'),
+                meta: { title: 'Условия процедуры' },
+            },
+            {
+                path: 'lots',
+                name: 'admin.lots',
+                component: () => import('@/pages/admin/AdminLotsPage.vue'),
+                meta: { title: 'Лоты' },
+            },
+            {
+                path: 'custom-fields',
+                name: 'admin.customFields',
+                component: () => import('@/pages/admin/AdminCustomFieldsPage.vue'),
+                meta: { title: 'Настраиваемые поля' },
+            },
+            {
+                path: 'change-logs',
+                name: 'admin.changeLogs',
+                component: () => import('@/pages/admin/AdminChangeLogsPage.vue'),
+                meta: { title: 'Согласование' },
+            },
+        ],
     },
     {
         path: '/admin/procedures/:id/proposals/:proposalId',
@@ -352,50 +377,6 @@ const routes = [
             requiresAuth: true,
             roles: [ROLES.SUPER_ADMIN],
             title: 'Доп. условия',
-        },
-    },
-    {
-        path: '/admin/procedures/:id/extra-conditions',
-        name: 'admin.procedureExtraConditions',
-        component: () => import('@/pages/admin/AdminProcedureExtraConditionsPage.vue'),
-        meta: {
-            layout: 'admin',
-            requiresAuth: true,
-            roles: [...ADMIN_ROLES],
-            title: 'Условия процедуры',
-        },
-    },
-    {
-        path: '/admin/procedures/:id/lots',
-        name: 'admin.lots',
-        component: () => import('@/pages/admin/AdminLotsPage.vue'),
-        meta: {
-            layout: 'admin',
-            requiresAuth: true,
-            roles: [...ADMIN_ROLES],
-            title: 'Лоты',
-        },
-    },
-    {
-        path: '/admin/procedures/:id/custom-fields',
-        name: 'admin.customFields',
-        component: () => import('@/pages/admin/AdminCustomFieldsPage.vue'),
-        meta: {
-            layout: 'admin',
-            requiresAuth: true,
-            roles: [...ADMIN_ROLES],
-            title: 'Настраиваемые поля',
-        },
-    },
-    {
-        path: '/admin/procedures/:id/change-logs',
-        name: 'admin.changeLogs',
-        component: () => import('@/pages/admin/AdminChangeLogsPage.vue'),
-        meta: {
-            layout: 'admin',
-            requiresAuth: true,
-            roles: [...ADMIN_ROLES],
-            title: 'Согласование',
         },
     },
     {

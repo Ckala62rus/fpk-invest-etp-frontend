@@ -8,7 +8,6 @@ import { ElMessage } from 'element-plus';
 import adminExtraConditionsApi from '@/api/modules/adminExtraConditions';
 import { ROLES } from '@/constants/roles';
 import { useAuthStore } from '@/stores/auth';
-import ProcedureSectionTabs from '@/components/admin/ProcedureSectionTabs.vue';
 
 const auth = useAuthStore();
 const route = useRoute();
@@ -76,8 +75,7 @@ watch(procedureId, load);
 </script>
 
 <template>
-  <div class="etp-card" v-loading="loading">
-    <ProcedureSectionTabs :procedure-id="procedureId" />
+  <div v-loading="loading">
     <h1>Доп. условия процедуры</h1>
     <p class="muted">Менять можно только у черновика. Пустые значения не отправляются.</p>
 

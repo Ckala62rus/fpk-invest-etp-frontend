@@ -87,9 +87,9 @@ watch(() => props.procedureType, loadProcedureType);
 <style scoped>
 .procedure-section-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
-  overflow-x: auto;
-  margin: 1rem 0 1.5rem;
+  margin: 0 0 1.5rem;
   padding: 0 0.25rem;
   border-bottom: 1px solid var(--bs-gray-300, #dfe3e8);
 }
