@@ -3,7 +3,7 @@
  * F4: согласование изменений документации ТЗП (auditor / super_admin).
  */
 import { computed, onMounted, reactive, ref, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { useRoute } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { CircleCheck, CircleClose } from '@element-plus/icons-vue';
 import adminProcedureExtrasApi from '@/api/modules/adminProcedureExtras';
@@ -11,10 +11,10 @@ import { ROLES } from '@/constants/roles';
 import { useAuthStore } from '@/stores/auth';
 import { formatDateTime } from '@/helpers/format';
 import EtpIconButton from '@/components/ui/EtpIconButton.vue';
+import ProcedureSectionTabs from '@/components/admin/ProcedureSectionTabs.vue';
 
 const auth = useAuthStore();
 const route = useRoute();
-const router = useRouter();
 const procedureId = computed(() => route.params.id);
 const canApprove = computed(() => auth.hasRole([ROLES.SUPER_ADMIN, ROLES.AUDITOR]));
 
@@ -96,9 +96,7 @@ watch(procedureId, load);
 
 <template>
   <div class="etp-card" v-loading="loading">
-    <el-button link type="primary" @click="router.push({ name: 'admin.procedures.show', params: { id: procedureId } })">
-      ← К процедуре
-    </el-button>
+    <ProcedureSectionTabs :procedure-id="procedureId" />
     <h1>Изменения документации #{{ procedureId }}</h1>
     <p class="muted">Согласование правок опубликованной ТЗП (роли: аудитор, главный администратор).</p>
 

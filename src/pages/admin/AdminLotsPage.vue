@@ -3,7 +3,7 @@
  * CRUD лотов аукционной ТЗП в админке (для запроса КП не используется).
  */
 import { computed, onMounted, reactive, ref, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { useRoute } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { Delete, Edit } from '@element-plus/icons-vue';
 import adminProceduresApi from '@/api/modules/adminProcedures';
@@ -11,10 +11,10 @@ import adminProcedureExtrasApi from '@/api/modules/adminProcedureExtras';
 import { ROLES } from '@/constants/roles';
 import { useAuthStore } from '@/stores/auth';
 import EtpIconButton from '@/components/ui/EtpIconButton.vue';
+import ProcedureSectionTabs from '@/components/admin/ProcedureSectionTabs.vue';
 
 const auth = useAuthStore();
 const route = useRoute();
-const router = useRouter();
 const procedureId = computed(() => route.params.id);
 const canWrite = computed(() => auth.hasRole([ROLES.SUPER_ADMIN, ROLES.TRADE_ADMIN]));
 
@@ -151,9 +151,7 @@ watch(procedureId, load);
 
 <template>
   <div class="etp-card" v-loading="loading">
-    <el-button link type="primary" @click="router.push({ name: 'admin.procedures.show', params: { id: procedureId } })">
-      ← К процедуре
-    </el-button>
+    <ProcedureSectionTabs :procedure-id="procedureId" procedure-type="auction" />
     <div class="head">
       <h1>Лоты процедуры #{{ procedureId }}</h1>
       <el-button v-if="canWrite && isAuction" type="primary" @click="openCreate">Добавить лот</el-button>

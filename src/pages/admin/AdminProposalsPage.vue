@@ -10,6 +10,7 @@ import adminProposalsApi from '@/api/modules/adminProposals';
 import { formatDateTime } from '@/helpers/format';
 import EtpIconButton from '@/components/ui/EtpIconButton.vue';
 import UserOrgDialog from '@/components/admin/UserOrgDialog.vue';
+import ProcedureSectionTabs from '@/components/admin/ProcedureSectionTabs.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -58,9 +59,7 @@ watch(procedureId, load);
 
 <template>
   <div class="etp-card" v-loading="loading">
-    <el-button link type="primary" @click="router.push({ name: 'admin.procedures.show', params: { id: procedureId } })">
-      ← К процедуре
-    </el-button>
+    <ProcedureSectionTabs :procedure-id="procedureId" />
     <h1>КП по процедуре #{{ procedureId }}</h1>
     <p class="muted">
       Кнопка «Профиль» открывает карточку участника и документы организации из его ЛК.

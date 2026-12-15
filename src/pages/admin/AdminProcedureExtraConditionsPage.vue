@@ -3,15 +3,15 @@
  * Значения доп. условий на черновике ТЗП (sync по шаблонам).
  */
 import { computed, onMounted, reactive, ref, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { useRoute } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import adminExtraConditionsApi from '@/api/modules/adminExtraConditions';
 import { ROLES } from '@/constants/roles';
 import { useAuthStore } from '@/stores/auth';
+import ProcedureSectionTabs from '@/components/admin/ProcedureSectionTabs.vue';
 
 const auth = useAuthStore();
 const route = useRoute();
-const router = useRouter();
 const procedureId = computed(() => route.params.id);
 const canWrite = computed(() => auth.hasRole([ROLES.SUPER_ADMIN, ROLES.TRADE_ADMIN]));
 
@@ -77,13 +77,7 @@ watch(procedureId, load);
 
 <template>
   <div class="etp-card" v-loading="loading">
-    <el-button
-      link
-      type="primary"
-      @click="router.push({ name: 'admin.procedures.show', params: { id: procedureId } })"
-    >
-      ← К процедуре
-    </el-button>
+    <ProcedureSectionTabs :procedure-id="procedureId" />
     <h1>Доп. условия процедуры</h1>
     <p class="muted">Менять можно только у черновика. Пустые значения не отправляются.</p>
 

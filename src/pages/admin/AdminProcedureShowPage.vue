@@ -17,6 +17,7 @@ import { auctionTradeBadge } from '@/helpers/auctionTrade';
 import { confirmAction } from '@/helpers/confirm';
 import { isPdfFile, openBlobInNewTab, saveBlobAsFile } from '@/helpers/files';
 import EtpIconButton from '@/components/ui/EtpIconButton.vue';
+import ProcedureSectionTabs from '@/components/admin/ProcedureSectionTabs.vue';
 
 const auth = useAuthStore();
 const route = useRoute();
@@ -289,42 +290,6 @@ watch(id, load);
         >
           Сохранить и опубликовать
         </el-button>
-        <el-button
-          v-if="!isAuction"
-          @click="router.push({ name: 'admin.proposals', params: { id: procedure.id } })"
-        >
-          КП процедуры
-        </el-button>
-        <el-button
-          v-if="isAuction"
-          @click="router.push({ name: 'admin.lots', params: { id: procedure.id } })"
-        >
-          Лоты
-        </el-button>
-        <el-tooltip
-          v-else
-          content="Лоты только для аукциона. У запроса КП (коммерческих предложений) лоты не используются."
-          placement="top"
-        >
-          <span class="btn-disabled-wrap">
-            <el-button disabled>Лоты</el-button>
-          </span>
-        </el-tooltip>
-        <el-button
-          @click="router.push({ name: 'admin.customFields', params: { id: procedure.id } })"
-        >
-          Настраиваемые поля
-        </el-button>
-        <el-button
-          @click="router.push({ name: 'admin.procedureExtraConditions', params: { id: procedure.id } })"
-        >
-          Доп. условия
-        </el-button>
-        <el-button
-          @click="router.push({ name: 'admin.changeLogs', params: { id: procedure.id } })"
-        >
-          Согласование правок
-        </el-button>
         <el-button v-if="canWrite" @click="openInvites">
           Внешние приглашения
         </el-button>
@@ -342,6 +307,8 @@ watch(id, load);
           Вид участника
         </el-button>
       </el-space>
+
+      <ProcedureSectionTabs :procedure-id="procedure.id" :procedure-type="procedure.type" />
 
       <el-alert
         class="mb"
