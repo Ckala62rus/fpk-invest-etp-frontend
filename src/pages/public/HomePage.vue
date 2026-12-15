@@ -5,7 +5,7 @@
 import { onMounted, reactive, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import proceduresApi from '@/api/modules/procedures';
-import { PUBLIC_PROCEDURE_STATUSES } from '@/constants/procedure';
+import { PROCEDURE_TYPES, PUBLIC_PROCEDURE_STATUSES } from '@/constants/procedure';
 import { formatDateTime } from '@/helpers/format';
 
 const router = useRouter();
@@ -13,7 +13,6 @@ const router = useRouter();
 const loading = ref(false);
 const items = ref([]);
 const errorMessage = ref('');
-const activeTypeTab = ref('all');
 
 const filters = reactive({
     search: '',
@@ -60,15 +59,6 @@ function onFilterChange() {
 }
 
 /**
- * @param {'all'|'request_for_proposal'|'auction'} type Тип процедуры
- * @returns {void}
- */
-function onTypeTabChange(type) {
-    filters.type = type === 'all' ? '' : type;
-    onFilterChange();
-}
-
-/**
  * @param {number} id ID ТЗП
  * @returns {void}
  */
@@ -98,12 +88,21 @@ watch(() => pagination.page, loadList);
             @clear="onFilterChange"
           />
         </el-form-item>
-        <el-form-item label="Тип процедуры" class="type-tabs-field">
-          <el-tabs v-model="activeTypeTab" class="procedure-type-tabs" @tab-change="onTypeTabChange">
-            <el-tab-pane label="Все" name="all" />
-            <el-tab-pane label="ТЗП" name="request_for_proposal" />
-            <el-tab-pane label="Аукционы" name="auction" />
-          </el-tabs>
+        <el-form-item label="Тип">
+          <el-select
+            v-model="filters.type"
+            clearable
+            placeholder="Все"
+            style="width: 200px"
+            @change="onFilterChange"
+          >
+            <el-option
+              v-for="t in PROCEDURE_TYPES"
+              :key="t.value"
+              :label="t.label"
+              :value="t.value"
+            />
+          </el-select>
         </el-form-item>
         <el-form-item label="Статус">
           <el-select
@@ -178,18 +177,6 @@ watch(() => pagination.page, loadList);
 
 .filters {
   margin: 1rem 0;
-}
-
-.type-tabs-field {
-  align-items: center;
-}
-
-.procedure-type-tabs {
-  min-width: 18rem;
-}
-
-:deep(.procedure-type-tabs .el-tabs__header) {
-  margin: 0;
 }
 
 .mb {

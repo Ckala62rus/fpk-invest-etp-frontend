@@ -22,7 +22,6 @@ const canDelete = computed(() => auth.hasRole(ROLES.SUPER_ADMIN));
 
 const loading = ref(false);
 const items = ref([]);
-const activeTypeTab = ref('all');
 const companies = ref([]);
 const categories = ref([]);
 const filters = reactive({ search: '', type: '', status: '' });
@@ -85,15 +84,6 @@ async function load() {
 function onFilter() {
     pagination.page = 1;
     load();
-}
-
-/**
- * @param {'all'|'request_for_proposal'|'auction'} type Тип процедуры
- * @returns {void}
- */
-function onTypeTabChange(type) {
-    filters.type = type === 'all' ? '' : type;
-    onFilter();
 }
 
 /**
@@ -169,12 +159,10 @@ watch(() => pagination.page, load);
       <el-form-item label="Поиск">
         <el-input v-model="filters.search" clearable />
       </el-form-item>
-      <el-form-item label="Тип процедуры" class="type-tabs-field">
-        <el-tabs v-model="activeTypeTab" class="procedure-type-tabs" @tab-change="onTypeTabChange">
-          <el-tab-pane label="Все" name="all" />
-          <el-tab-pane label="ТЗП" name="request_for_proposal" />
-          <el-tab-pane label="Аукционы" name="auction" />
-        </el-tabs>
+      <el-form-item label="Тип">
+        <el-select v-model="filters.type" clearable style="width: 200px">
+          <el-option v-for="t in PROCEDURE_TYPES" :key="t.value" :label="t.label" :value="t.value" />
+        </el-select>
       </el-form-item>
       <el-button type="primary" @click="onFilter">Найти</el-button>
     </el-form>
@@ -276,18 +264,6 @@ watch(() => pagination.page, load);
   align-items: center;
   gap: 1rem;
   flex-wrap: wrap;
-}
-
-.type-tabs-field {
-  align-items: center;
-}
-
-.procedure-type-tabs {
-  min-width: 18rem;
-}
-
-:deep(.procedure-type-tabs .el-tabs__header) {
-  margin: 0;
 }
 
 .pager {
