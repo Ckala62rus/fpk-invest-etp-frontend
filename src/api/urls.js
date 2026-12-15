@@ -65,6 +65,7 @@ const urls = {
 
     // --- Админка ---
     adminEmployees: '/admin/employees',
+    adminEmployee: (id) => `/admin/employees/${id}`,
     adminUsers: '/admin/users',
     adminUser: (id) => `/admin/users/${id}`,
 

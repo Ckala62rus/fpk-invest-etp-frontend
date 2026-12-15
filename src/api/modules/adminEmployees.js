@@ -8,4 +8,9 @@ const create = async (payload) => {
     return apiClient.post(urls.adminEmployees, payload);
 };
 
-export default { list, create };
+const update = async (employeeId, payload) => {
+    await fetchCsrfCookie();
+    return apiClient.put(urls.adminEmployee(employeeId), payload);
+};
+
+export default { list, create, update };
