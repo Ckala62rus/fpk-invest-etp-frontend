@@ -46,8 +46,6 @@ const proposal = ref(null);
 const messages = ref([]);
 const messageText = ref('');
 const sending = ref(false);
-const rejectAdmissionDialogVisible = ref(false);
-const admissionReason = ref('');
 const decidingAdmission = ref(false);
 
 const orgDialogVisible = ref(false);
@@ -167,30 +165,15 @@ async function admitProposal() {
 }
 
 /**
- * @returns {void}
- */
-function openRejectAdmissionDialog() {
-    admissionReason.value = '';
-    rejectAdmissionDialogVisible.value = true;
-}
-
-/**
+ * Отклоняет поздно поданное КП без обязательного комментария.
  * @returns {Promise<void>}
  */
-async function submitRejectAdmission() {
-    const reason = admissionReason.value.trim();
-    if (reason.length < 3) {
-        ElMessage.warning('Укажите причину не менее чем из 3 символов');
-        return;
-    }
-
+async function rejectProposal() {
     decidingAdmission.value = true;
     try {
         const { data } = await adminProposalsApi.decideAdmission(procedureId.value, proposalId.value, {
             decision: 'reject',
-            reason,
         });
-        rejectAdmissionDialogVisible.value = false;
         ElMessage.success(data.message || 'КП отклонено');
         await load();
     } catch (e) {
@@ -266,7 +249,7 @@ watch([procedureId, proposalId], load);
           <el-descriptions-item label="Решение">
             {{ proposal.admission_decision.decision_label || proposal.admission_decision.decision }}
           </el-descriptions-item>
-          <el-descriptions-item label="Причина">
+          <el-descriptions-item v-if="proposal.admission_decision.reason" label="Комментарий">
             {{ proposal.admission_decision.reason }}
           </el-descriptions-item>
           <el-descriptions-item label="Принял решение">
@@ -280,13 +263,13 @@ watch([procedureId, proposalId], load);
 
       <section v-else-if="canDecideAdmission" class="admission-actions mb">
         <h2>Решение о допуске</h2>
-        <p class="muted">Проверьте КП и документы участника. После сохранения решение изменить нельзя.</p>
+        <p class="muted">КП подано после окончания срока. Примите решение после проверки документов. После сохранения его нельзя изменить.</p>
         <div class="admission-actions__buttons">
           <el-button type="success" :loading="decidingAdmission" @click="admitProposal">
             <el-icon><CircleCheck /></el-icon>
             Допустить к участию
           </el-button>
-          <el-button type="danger" plain :disabled="decidingAdmission" @click="openRejectAdmissionDialog">
+          <el-button type="danger" plain :loading="decidingAdmission" @click="rejectProposal">
             <el-icon><CircleClose /></el-icon>
             Отклонить КП
           </el-button>
@@ -355,32 +338,6 @@ watch([procedureId, proposalId], load);
         </template>
     </template>
 
-    <el-dialog
-      v-model="rejectAdmissionDialogVisible"
-      title="Отклонить КП"
-      width="460px"
-      :close-on-click-modal="false"
-    >
-      <p class="dialog-hint">Участник не будет допущен к дальнейшему участию в процедуре.</p>
-      <el-form label-position="top">
-        <el-form-item label="Причина решения" required>
-          <el-input
-            v-model="admissionReason"
-            type="textarea"
-            :rows="4"
-            maxlength="5000"
-            show-word-limit
-            placeholder="Укажите причину не менее чем из 3 символов"
-          />
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button :disabled="decidingAdmission" @click="rejectAdmissionDialogVisible = false">Отмена</el-button>
-        <el-button type="danger" :loading="decidingAdmission" @click="submitRejectAdmission">
-          Отклонить
-        </el-button>
-      </template>
-    </el-dialog>
 
     <UserOrgDialog v-model="orgDialogVisible" :user-id="orgDialogUserId" />
   </div>

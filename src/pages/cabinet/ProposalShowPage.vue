@@ -40,6 +40,7 @@ const procedureDocuments = computed(() => {
     const list = proposal.value?.procedure?.documents;
     return Array.isArray(list) ? list : [];
 });
+const awaitingAdmissionDecision = computed(() => proposal.value?.status === 'submitted');
 const canSendChatMessage = computed(() => ['submitted', 'under_review', 'clarification'].includes(proposal.value?.status));
 const chatReadOnlyHint = computed(() => {
     if (proposal.value?.status === 'admitted') {
@@ -250,6 +251,13 @@ watch(proposalId, load);
         · {{ proposal.status_label || proposal.status }}
         · подано {{ formatDateTime(proposal.submitted_at) }}
       </p>
+      <el-alert
+        v-if="awaitingAdmissionDecision"
+        type="info"
+        :closable="false"
+        show-icon
+        title="КП подано после окончания срока и ожидает решения ответственного сотрудника."
+      />
 
       <template v-if="proposal.field_values?.length">
         <h2>Ответы по полям анкеты</h2>

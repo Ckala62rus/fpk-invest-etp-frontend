@@ -83,7 +83,11 @@ async function onSubmit() {
         const proposal = data.data ?? {};
         if (proposal.id) {
             rememberProposalId(proposal.id);
-            ElMessage.success('КП подано');
+            ElMessage.success(
+                proposal.status === 'admitted'
+                    ? 'КП подано и автоматически допущено'
+                    : 'КП подано после окончания срока и ожидает решения сотрудника',
+            );
             await router.push({ name: 'cabinet.proposals.show', params: { id: proposal.id } });
         } else {
             ElMessage.success(data.message || 'КП подано');
