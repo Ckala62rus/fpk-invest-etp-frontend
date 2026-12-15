@@ -210,6 +210,17 @@ const routes = [
         },
     },
     {
+        path: '/admin/employees',
+        name: 'admin.employees',
+        component: () => import('@/pages/admin/AdminEmployeesPage.vue'),
+        meta: {
+            layout: 'admin',
+            requiresAuth: true,
+            roles: [ROLES.SUPER_ADMIN],
+            title: 'Сотрудники',
+        },
+    },
+    {
         path: '/admin/classifier',
         name: 'admin.classifier',
         component: () => import('@/pages/admin/AdminClassifierPage.vue'),

@@ -64,8 +64,10 @@ const urls = {
     proposalMessages: (proposalId) => `/proposals/${proposalId}/messages`,
 
     // --- Админка ---
+    adminEmployees: '/admin/employees',
     adminUsers: '/admin/users',
     adminUser: (id) => `/admin/users/${id}`,
+
     adminUserAdminNotes: (id) => `/admin/users/${id}/admin-notes`,
     adminUserApprove: (id) => `/admin/users/${id}/approve`,
     adminUserBlock: (id) => `/admin/users/${id}/block`,

@@ -1,6 +1,6 @@
 <script setup>
 /**
- * Форма входа по ИНН и паролю — полноэкранный Metronic-каркас (AuthLayout).
+ * Единая форма входа контрагентов по ИНН и сотрудников по логину.
  */
 import { onUnmounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -13,7 +13,7 @@ const router = useRouter();
 const route = useRoute();
 
 const form = reactive({
-    inn: '',
+    identifier: '',
     password: '',
 });
 
@@ -24,7 +24,7 @@ const resendCooldown = ref(0);
 let resendCooldownTimer = null;
 
 const rules = {
-    inn: [{ required: true, message: 'Укажите ИНН', trigger: 'blur' }],
+    identifier: [{ required: true, message: 'Укажите ИНН или логин', trigger: 'blur' }],
     password: [{ required: true, message: 'Укажите пароль', trigger: 'blur' }],
 };
 
@@ -44,7 +44,7 @@ async function onSubmit() {
     resendCooldownTimer = null;
 
     const result = await auth.login({
-        inn: form.inn.trim(),
+        identifier: form.identifier.trim(),
         password: form.password,
     });
 
@@ -137,12 +137,12 @@ onUnmounted(() => {
     class="form w-100"
     @submit.prevent="onSubmit"
   >
-    <el-form-item label="ИНН" prop="inn" class="mb-8">
+    <el-form-item label="ИНН или логин" prop="identifier" class="mb-8">
       <el-input
-        v-model="form.inn"
+        v-model="form.identifier"
         size="large"
         autocomplete="username"
-        placeholder="ИНН организации"
+        placeholder="ИНН контрагента или логин сотрудника"
       />
     </el-form-item>
     <el-form-item prop="password" class="mb-8">

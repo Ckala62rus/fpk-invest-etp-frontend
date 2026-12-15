@@ -52,7 +52,12 @@ async function onLogout() {
               </div>
               <div class="menu-item">
                 <router-link class="menu-link" :to="{ name: 'admin.users' }">
-                  <span class="menu-title">Пользователи</span>
+                  <span class="menu-title">Контрагенты</span>
+                </router-link>
+              </div>
+              <div v-if="isSuperAdmin" class="menu-item">
+                <router-link class="menu-link" :to="{ name: 'admin.employees' }">
+                  <span class="menu-title">Сотрудники</span>
                 </router-link>
               </div>
               <div v-if="isSuperAdmin" class="menu-item">
