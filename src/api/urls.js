@@ -102,6 +102,7 @@ const urls = {
         `/admin/procedures/${procedureId}/documents/${documentId}`,
 
     adminProcedureProposals: (procedureId) => `/admin/procedures/${procedureId}/proposals`,
+    adminCreateProcedureProposal: (procedureId) => `/admin/procedures/${procedureId}/proposals`,
     adminProcedureProposal: (procedureId, proposalId) => `/admin/procedures/${procedureId}/proposals/${proposalId}`,
     adminProposalAdmissionDecision: (procedureId, proposalId) =>
         `/admin/procedures/${procedureId}/proposals/${proposalId}/admission-decision`,

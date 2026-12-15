@@ -7,13 +7,17 @@ import { useRoute, useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { User, View } from '@element-plus/icons-vue';
 import adminProposalsApi from '@/api/modules/adminProposals';
+import { ROLES } from '@/constants/roles';
+import { useAuthStore } from '@/stores/auth';
 import { formatDateTime } from '@/helpers/format';
 import EtpIconButton from '@/components/ui/EtpIconButton.vue';
 import UserOrgDialog from '@/components/admin/UserOrgDialog.vue';
 
+const auth = useAuthStore();
 const route = useRoute();
 const router = useRouter();
 const procedureId = computed(() => route.params.id);
+const canCreate = computed(() => auth.hasRole([ROLES.SUPER_ADMIN, ROLES.TRADE_ADMIN]));
 
 const loading = ref(false);
 const items = ref([]);
@@ -58,10 +62,15 @@ watch(procedureId, load);
 
 <template>
   <div v-loading="loading">
-    <h1>КП по процедуре #{{ procedureId }}</h1>
-    <p class="muted">
-      Кнопка «Профиль» открывает карточку участника и документы организации из его ЛК.
-    </p>
+    <div class="head">
+      <div>
+        <h1>КП по процедуре #{{ procedureId }}</h1>
+        <p class="muted">Кнопка «Профиль» открывает карточку участника и документы организации из его ЛК.</p>
+      </div>
+      <el-button v-if="canCreate" type="primary" @click="router.push({ name: 'admin.proposals.create', params: { id: procedureId } })">
+        Создать КП
+      </el-button>
+    </div>
 
     <el-table :data="items" stripe>
       <el-table-column prop="id" label="ID" width="80" />
@@ -97,6 +106,14 @@ watch(procedureId, load);
 </template>
 
 <style scoped>
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
 .muted {
   color: #6b7280;
 }

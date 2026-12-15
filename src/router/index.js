@@ -266,6 +266,12 @@ const routes = [
                 meta: { title: 'КП процедуры' },
             },
             {
+                path: 'proposals/create',
+                name: 'admin.proposals.create',
+                component: () => import('@/pages/admin/AdminCreateProposalPage.vue'),
+                meta: { title: 'Создать КП', roles: [ROLES.SUPER_ADMIN, ROLES.TRADE_ADMIN] },
+            },
+            {
                 path: 'extra-conditions',
                 name: 'admin.procedureExtraConditions',
                 component: () => import('@/pages/admin/AdminProcedureExtraConditionsPage.vue'),

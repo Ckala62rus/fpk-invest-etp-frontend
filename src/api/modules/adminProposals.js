@@ -12,6 +12,17 @@ import urls from '@/api/urls';
 const list = (procedureId) => apiClient.get(urls.adminProcedureProposals(procedureId));
 
 /**
+ * Создаёт КП от имени выбранного контрагента.
+ * @param {number|string} procedureId ID ТЗП
+ * @param {Record<string, unknown>} payload Данные КП и ID контрагента
+ * @returns {Promise<import('axios').AxiosResponse>}
+ */
+const create = async (procedureId, payload) => {
+    await fetchCsrfCookie();
+    return apiClient.post(urls.adminCreateProcedureProposal(procedureId), payload);
+};
+
+/**
  * @param {number|string} procedureId ID ТЗП
  * @param {number|string} proposalId ID КП
  * @returns {Promise<import('axios').AxiosResponse>}
@@ -70,6 +81,7 @@ const downloadDocument = (procedureId, proposalId, documentId, options = {}) => 
 
 export default {
     list,
+    create,
     show,
     decideAdmission,
     listMessages,
