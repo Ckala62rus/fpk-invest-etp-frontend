@@ -132,6 +132,7 @@ watch(selectedLotId, loadBids);
   .lot-filter { width: min(100%, 290px); }
   .table-scroll {
     width: 100%;
+    max-width: 100%;
     overflow-x: auto;
     overscroll-behavior-inline: contain;
   }

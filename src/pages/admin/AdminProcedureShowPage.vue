@@ -494,23 +494,6 @@ watch(id, load);
         </el-button>
       </el-space>
 
-      <section v-if="isAuction" class="auction-overview">
-        <div class="auction-overview-head">
-          <div>
-            <p class="auction-kicker">Оперативная сводка</p>
-            <h2>Ход аукциона</h2>
-            <p>Победители, ставки, присутствие участников и документы торгов.</p>
-          </div>
-          <el-button type="primary" plain @click="router.push({ name: 'admin.auction', params: { id: procedure.id } })">
-            Настройки и жизненный цикл
-          </el-button>
-        </div>
-        <AuctionWinners :lots="auctionLots.filter((lot) => lot.winner_user_id || lot.winner)" />
-        <AuctionPresence :procedure-id="procedure.id" />
-        <AuctionProtocols :procedure-id="procedure.id" />
-        <AuctionBidsTable :procedure-id="procedure.id" :lots="auctionLots" :can-write="canWrite" />
-      </section>
-
         <el-alert
           v-if="isAuction && procedure.source_procedure"
           class="mb"
@@ -681,6 +664,23 @@ watch(id, load);
         title="КП — для запроса предложений. Лоты и аукцион — только если тип ТЗП «Электронный аукцион»."
       />
 
+      <section v-if="isAuction" class="auction-overview">
+        <div class="auction-overview-head">
+          <div>
+            <p class="auction-kicker">Оперативная сводка</p>
+            <h2>Ход аукциона</h2>
+            <p>Победители, ставки, присутствие участников и документы торгов.</p>
+          </div>
+          <el-button type="primary" plain @click="router.push({ name: 'admin.auction', params: { id: procedure.id } })">
+            Настройки и жизненный цикл
+          </el-button>
+        </div>
+        <AuctionWinners :lots="auctionLots.filter((lot) => lot.winner_user_id || lot.winner)" />
+        <AuctionPresence :procedure-id="procedure.id" />
+        <AuctionProtocols :procedure-id="procedure.id" />
+        <AuctionBidsTable :procedure-id="procedure.id" :lots="auctionLots" :can-write="canWrite" />
+      </section>
+
       <el-dialog v-model="inviteVisible" title="Внешние приглашения" width="520px">
         <p class="muted">
           Email через запятую, точку с запятой или с новой строки (до 500 адресов).
@@ -789,6 +789,8 @@ watch(id, load);
 }
 
 :global(.auction-detail-section) {
+  min-width: 0;
+  max-width: 100%;
   padding: 1.15rem;
   background: #fff;
   border: 1px solid #e2e8f0;

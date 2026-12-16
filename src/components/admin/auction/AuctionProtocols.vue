@@ -64,6 +64,7 @@ watch(() => props.procedureId, load, { immediate: true });
 <style scoped>
 .table-scroll {
   width: 100%;
+  max-width: 100%;
   overflow-x: auto;
   overscroll-behavior-inline: contain;
 }
