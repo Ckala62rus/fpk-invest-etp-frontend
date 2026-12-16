@@ -9,6 +9,11 @@ import { Delete, Download, View } from '@element-plus/icons-vue';
 import adminProceduresApi from '@/api/modules/adminProcedures';
 import adminProcedureDocumentsApi from '@/api/modules/adminProcedureDocuments';
 import adminProcedureExtrasApi from '@/api/modules/adminProcedureExtras';
+import adminAuctionApi from '@/api/modules/adminAuction';
+import AuctionWinners from '@/components/admin/auction/AuctionWinners.vue';
+import AuctionBidsTable from '@/components/admin/auction/AuctionBidsTable.vue';
+import AuctionPresence from '@/components/admin/auction/AuctionPresence.vue';
+import AuctionProtocols from '@/components/admin/auction/AuctionProtocols.vue';
 import { DOCUMENT_ACCEPT, DOCUMENT_FORMATS_HINT } from '@/constants/documents';
 import { ROLES } from '@/constants/roles';
 import { useAuthStore } from '@/stores/auth';
@@ -30,6 +35,7 @@ const canManuallyClose = computed(() => canWrite.value && procedure.value?.capab
 const loading = ref(false);
 const saving = ref(false);
 const procedure = ref(null);
+const auctionLots = ref([]);
 /** Лоты и тикер — только для type=auction (не для запроса КП). */
 const isAuction = computed(() => procedure.value?.type === 'auction');
 const isRequestForProposal = computed(() => procedure.value?.type === 'request_for_proposal');
@@ -136,10 +142,22 @@ async function load() {
             form.ends_at = toNaiveDateTimeMoscow(procedure.value.ends_at);
         }
         await loadDocuments();
+        if (procedure.value?.type === 'auction') {
+            try {
+                const { data } = await adminAuctionApi.listLots(id.value);
+                auctionLots.value = Array.isArray(data.data) ? data.data : [];
+            } catch (e) {
+                auctionLots.value = [];
+                ElMessage.error(apiErrorMessage(e, 'Не удалось загрузить лоты аукциона'));
+            }
+        } else {
+            auctionLots.value = [];
+        }
     } catch (e) {
         ElMessage.error(e?.response?.data?.message || 'Не найдено');
         procedure.value = null;
         procedureDocuments.value = [];
+        auctionLots.value = [];
     } finally {
         loading.value = false;
     }
@@ -472,9 +490,26 @@ watch(id, load);
           type="warning"
           @click="router.push({ name: 'admin.auction', params: { id: procedure.id } })"
         >
-          Управление аукционом / ставки
+          Управление жизненным циклом и настройками
         </el-button>
       </el-space>
+
+      <section v-if="isAuction" class="auction-overview">
+        <div class="auction-overview-head">
+          <div>
+            <p class="auction-kicker">Оперативная сводка</p>
+            <h2>Ход аукциона</h2>
+            <p>Победители, ставки, присутствие участников и документы торгов.</p>
+          </div>
+          <el-button type="primary" plain @click="router.push({ name: 'admin.auction', params: { id: procedure.id } })">
+            Настройки и жизненный цикл
+          </el-button>
+        </div>
+        <AuctionWinners :lots="auctionLots.filter((lot) => lot.winner_user_id || lot.winner)" />
+        <AuctionBidsTable :procedure-id="procedure.id" :lots="auctionLots" :can-write="canWrite" />
+        <AuctionPresence :procedure-id="procedure.id" />
+        <AuctionProtocols :procedure-id="procedure.id" />
+      </section>
 
         <el-alert
           v-if="isAuction && procedure.source_procedure"
@@ -710,5 +745,82 @@ watch(id, load);
 .section-title {
   font-size: 1.05rem;
   margin: 1.25rem 0 0.5rem;
+}
+
+.auction-overview {
+  display: grid;
+  gap: 1rem;
+  margin: 1.5rem 0;
+  padding: 1.25rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+}
+
+.auction-overview-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.auction-overview-head h2 {
+  margin: 0.15rem 0;
+  font-size: 1.2rem;
+  color: #0f172a;
+}
+
+.auction-overview-head p:not(.auction-kicker) {
+  margin: 0;
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+.auction-kicker,
+:global(.eyebrow) {
+  margin: 0;
+  color: #2563eb;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+:global(.auction-detail-section) {
+  padding: 1.15rem;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+:global(.section-heading) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+:global(.section-heading h2) {
+  margin: 0.2rem 0;
+  color: #1e293b;
+  font-size: 1.05rem;
+}
+
+:global(.section-note) {
+  margin: 0;
+  color: #64748b;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+:global(.details-table) {
+  width: 100%;
+}
+
+@media (max-width: 640px) {
+  .auction-overview { padding: 0.85rem; }
+  :global(.auction-detail-section) { padding: 0.9rem; }
 }
 </style>

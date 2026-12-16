@@ -1,6 +1,6 @@
 <script setup>
 /**
- * Админка аукциона: настройки (с русскими подписями), lifecycle, ставки, presence.
+ * Админка аукциона: настройки и управление жизненным циклом торгов.
  */
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -11,7 +11,6 @@ import { ROLES } from '@/constants/roles';
 import { useAuthStore } from '@/stores/auth';
 import { auctionTradeBadge } from '@/helpers/auctionTrade';
 import { formatDateTime } from '@/helpers/format';
-import { openBlobInNewTab, saveBlobAsFile } from '@/helpers/files';
 
 const auth = useAuthStore();
 const route = useRoute();
@@ -75,15 +74,6 @@ const settings = reactive({
     winner_mode: 'per_lot',
     only_admitted_from_rfp: false,
 });
-const lots = ref([]);
-const selectedLotId = ref(null);
-const bids = ref([]);
-const presenceData = ref(null);
-const protocols = ref([]);
-const cancelReason = ref('');
-const cancelBidId = ref(null);
-const cancelVisible = ref(false);
-
 const tradeBadge = computed(() =>
     auctionTradeBadge(procedure.value?.auction_trade_status),
 );
@@ -117,11 +107,6 @@ const showProtocol = computed(
     () => ['running', 'paused', 'finished'].includes(tradePhase.value),
 );
 
-/** Лоты с назначенным победителем (после финиша). */
-const lotsWithWinners = computed(() =>
-    (lots.value || []).filter((lot) => lot.winner_user_id || lot.winner),
-);
-
 /**
  * @param {Array<{ value: string, label: string }>} options Список
  * @param {string} value Текущее значение
@@ -137,11 +122,8 @@ function optionLabel(options, value) {
 async function load() {
     loading.value = true;
     try {
-        const [s, l, p, pr, proc] = await Promise.all([
+        const [s, proc] = await Promise.all([
             adminAuctionApi.getSettings(procedureId.value),
-            adminAuctionApi.listLots(procedureId.value),
-            adminAuctionApi.presence(procedureId.value).catch(() => ({ data: { data: null } })),
-            adminAuctionApi.listProtocols(procedureId.value).catch(() => ({ data: { data: [] } })),
             adminProceduresApi.show(procedureId.value).catch(() => null),
         ]);
         const st = s.data.data ?? {};
@@ -160,36 +142,10 @@ async function load() {
         if (procedure.value && procedure.value.auction_is_paused != null) {
             isPaused.value = Boolean(procedure.value.auction_is_paused);
         }
-        lots.value = Array.isArray(l.data.data) ? l.data.data : [];
-        if (!selectedLotId.value && lots.value.length) {
-            selectedLotId.value = lots.value[0].id;
-        }
-        presenceData.value = p.data.data ?? null;
-        protocols.value = Array.isArray(pr.data.data) ? pr.data.data : [];
-        if (selectedLotId.value) {
-            await loadBids();
-        }
     } catch (e) {
         ElMessage.error(e?.response?.data?.message || 'Не удалось загрузить аукцион');
     } finally {
         loading.value = false;
-    }
-}
-
-/**
- * @returns {Promise<void>}
- */
-async function loadBids() {
-    if (!selectedLotId.value) {
-        bids.value = [];
-        return;
-    }
-    try {
-        const { data } = await adminAuctionApi.listLotBids(procedureId.value, selectedLotId.value);
-        bids.value = Array.isArray(data.data) ? data.data : [];
-    } catch (e) {
-        ElMessage.error(e?.response?.data?.message || 'Ошибка загрузки ставок');
-        bids.value = [];
     }
 }
 
@@ -230,32 +186,6 @@ async function onLifecycle(action) {
 }
 
 /**
- * @param {number} bidId ID ставки
- * @returns {void}
- */
-function openCancel(bidId) {
-    cancelBidId.value = bidId;
-    cancelReason.value = '';
-    cancelVisible.value = true;
-}
-
-/**
- * @returns {Promise<void>}
- */
-async function submitCancel() {
-    try {
-        await adminAuctionApi.cancelBid(procedureId.value, cancelBidId.value, {
-            reason: cancelReason.value,
-        });
-        cancelVisible.value = false;
-        ElMessage.success('Ставка отменена');
-        await loadBids();
-    } catch (e) {
-        ElMessage.error(e?.response?.data?.message || 'Ошибка отмены');
-    }
-}
-
-/**
  * @returns {Promise<void>}
  */
 async function onProtocol() {
@@ -268,68 +198,8 @@ async function onProtocol() {
     }
 }
 
-/**
- * Скачать PDF-протокол.
- *
- * @param {{ id: number }} row Строка протокола
- * @returns {Promise<void>}
- */
-async function onDownloadProtocol(row) {
-    try {
-        const { data } = await adminAuctionApi.downloadProtocol(procedureId.value, row.id);
-        if (data instanceof Blob && data.type && data.type.includes('json')) {
-            const text = await data.text();
-            const parsed = JSON.parse(text);
-            throw new Error(parsed.message || 'Не удалось скачать протокол');
-        }
-        saveBlobAsFile(data, `protocol-${procedureId.value}-${row.id}.pdf`);
-        ElMessage.success('Файл скачан');
-    } catch (e) {
-        let msg = e?.message || e?.response?.data?.message || 'Не удалось скачать протокол';
-        if (e?.response?.data instanceof Blob) {
-            try {
-                const text = await e.response.data.text();
-                msg = JSON.parse(text)?.message || msg;
-            } catch {
-                // ignore
-            }
-        }
-        ElMessage.error(msg);
-    }
-}
-
-/**
- * Открыть PDF в новой вкладке.
- *
- * @param {{ id: number }} row Строка протокола
- * @returns {Promise<void>}
- */
-async function onOpenProtocol(row) {
-    try {
-        const { data } = await adminAuctionApi.downloadProtocol(procedureId.value, row.id);
-        if (data instanceof Blob && data.type && data.type.includes('json')) {
-            const text = await data.text();
-            const parsed = JSON.parse(text);
-            throw new Error(parsed.message || 'Не удалось открыть протокол');
-        }
-        openBlobInNewTab(data);
-    } catch (e) {
-        let msg = e?.message || e?.response?.data?.message || 'Не удалось открыть протокол';
-        if (e?.response?.data instanceof Blob) {
-            try {
-                const text = await e.response.data.text();
-                msg = JSON.parse(text)?.message || msg;
-            } catch {
-                // ignore
-            }
-        }
-        ElMessage.error(msg);
-    }
-}
-
 onMounted(load);
 watch(procedureId, load);
-watch(selectedLotId, loadBids);
 </script>
 
 <template>
@@ -499,112 +369,19 @@ watch(selectedLotId, loadBids);
       </el-descriptions-item>
     </el-descriptions>
 
-    <h2>Победители по лотам</h2>
-    <el-table
-      v-if="lotsWithWinners.length"
-      :data="lotsWithWinners"
-      size="small"
-      class="mb"
-      empty-text="Победители ещё не назначены"
+    <el-alert
+      class="details-moved-note"
+      type="info"
+      :closable="false"
+      show-icon
+      title="Победители, ставки, присутствие участников и протоколы находятся в карточке процедуры."
     >
-      <el-table-column prop="name" label="Лот" min-width="160" />
-      <el-table-column label="Итог. цена" width="110">
-        <template #default="{ row }">{{ row.current_price ?? row.start_price }}</template>
-      </el-table-column>
-      <el-table-column label="ИНН" width="130">
-        <template #default="{ row }">{{ row.winner?.inn || '—' }}</template>
-      </el-table-column>
-      <el-table-column label="Организация / ФИО" min-width="180">
-        <template #default="{ row }">{{ row.winner?.organization_name || '—' }}</template>
-      </el-table-column>
-      <el-table-column label="Email" min-width="180">
-        <template #default="{ row }">{{ row.winner?.email || '—' }}</template>
-      </el-table-column>
-    </el-table>
-    <p v-else class="field-hint mb">
-      Появятся после «Финиш» (или автозавершения). Пока идут торги — смотрите ставки ниже.
-    </p>
-
-    <h2>Ставки по лоту</h2>
-    <p class="field-hint mb">Выберите лот — ниже все ставки с контактами авторов (только для админа).</p>
-    <el-select v-model="selectedLotId" placeholder="Лот" style="width: 280px; margin-bottom: 0.75rem">
-      <el-option
-        v-for="lot in lots"
-        :key="lot.id"
-        :label="`${lot.name} (#${lot.id})`"
-        :value="lot.id"
-      />
-    </el-select>
-    <el-table :data="bids" size="small" empty-text="Нет ставок" class="mb">
-      <el-table-column prop="id" label="ID" width="70" />
-      <el-table-column prop="amount" label="Сумма" width="100" />
-      <el-table-column label="" width="120">
-        <template #default="{ row }">
-          <el-tag v-if="row.is_lot_winner" type="success" effect="dark" size="small">Победитель</el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="ИНН" width="130">
-        <template #default="{ row }">{{ row.user?.inn || '—' }}</template>
-      </el-table-column>
-      <el-table-column label="Организация / ФИО" min-width="160">
-        <template #default="{ row }">{{ row.user?.organization_name || '—' }}</template>
-      </el-table-column>
-      <el-table-column label="Email" min-width="160">
-        <template #default="{ row }">{{ row.user?.email || '—' }}</template>
-      </el-table-column>
-      <el-table-column label="Отменена" width="90">
-        <template #default="{ row }">{{ row.is_cancelled ? 'да' : 'нет' }}</template>
-      </el-table-column>
-      <el-table-column label="Время" width="150">
-        <template #default="{ row }">{{ formatDateTime(row.created_at) }}</template>
-      </el-table-column>
-      <el-table-column v-if="canWrite" label="" width="110">
-        <template #default="{ row }">
-          <el-button
-            v-if="!row.is_cancelled"
-            link
-            type="danger"
-            @click="openCancel(row.id)"
-          >
-            Отменить
-          </el-button>
-        </template>
-      </el-table-column>
-    </el-table>
-
-    <h2>Кто онлайн</h2>
-    <p class="field-hint">Участники на странице аукциона сейчас и приглашённые, кто ещё не заходил.</p>
-    <pre class="json mb">{{ JSON.stringify(presenceData, null, 2) }}</pre>
-
-    <h2>Протоколы</h2>
-    <p class="field-hint mb">
-      PDF формируется при финише и по кнопке «Сгенерировать». Скачайте нужную версию ниже.
-    </p>
-    <el-table :data="protocols" size="small" empty-text="Нет протоколов">
-      <el-table-column prop="id" label="ID" width="70" />
-      <el-table-column label="Сформирован" width="170">
-        <template #default="{ row }">{{ formatDateTime(row.generated_at) }}</template>
-      </el-table-column>
-      <el-table-column label="Кем" width="120">
-        <template #default="{ row }">
-          {{ row.generated_by ? `user #${row.generated_by}` : 'авто' }}
-        </template>
-      </el-table-column>
-      <el-table-column label="" width="200" fixed="right">
-        <template #default="{ row }">
-          <el-button link type="primary" @click="onOpenProtocol(row)">Открыть</el-button>
-          <el-button link type="primary" @click="onDownloadProtocol(row)">Скачать</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
-
-    <el-dialog v-model="cancelVisible" title="Отмена ставки" width="420px">
-      <el-input v-model="cancelReason" type="textarea" :rows="3" placeholder="Причина" />
-      <template #footer>
-        <el-button @click="cancelVisible = false">Отмена</el-button>
-        <el-button type="danger" @click="submitCancel">Отменить ставку</el-button>
+      <template #default>
+        <el-button link type="primary" @click="router.push({ name: 'admin.procedures.show', params: { id: procedureId } })">
+          Перейти к карточке аукциона
+        </el-button>
       </template>
-    </el-dialog>
+    </el-alert>
   </div>
 </template>
 
@@ -655,11 +432,7 @@ h2 {
   margin-bottom: 1.1rem;
 }
 
-.json {
-  font-size: 0.8rem;
-  background: #f8fafc;
-  padding: 0.75rem;
-  max-height: 240px;
-  overflow: auto;
+.details-moved-note {
+  margin-top: 1.5rem;
 }
 </style>
