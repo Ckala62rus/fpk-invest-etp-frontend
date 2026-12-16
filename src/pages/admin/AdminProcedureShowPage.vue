@@ -432,12 +432,6 @@ watch(id, load);
         >
           Управление аукционом / ставки
         </el-button>
-        <el-button
-          v-if="isAuction"
-          @click="router.push({ name: 'cabinet.auction', params: { id: procedure.id } })"
-        >
-          Вид участника
-        </el-button>
       </el-space>
 
         <el-alert
