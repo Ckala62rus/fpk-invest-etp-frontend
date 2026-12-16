@@ -96,7 +96,13 @@ watch(procedureId, load);
 <template>
   <div v-loading="loading">
     <h1>Изменения документации #{{ procedureId }}</h1>
-    <p class="muted">Согласование правок опубликованной ТЗП (роли: аудитор, главный администратор).</p>
+    <el-alert
+      class="mb"
+      type="info"
+      :closable="false"
+      title="История и согласование изменений документации"
+      description="Здесь отображаются замены документов после публикации ТЗП. Аудитор или главный администратор согласует либо отклоняет каждую правку; при согласовании срок подачи КП продлевается, а участникам направляется уведомление."
+    />
 
     <el-table :data="items" stripe empty-text="Нет записей">
       <el-table-column prop="id" label="ID" width="70" />
@@ -137,7 +143,7 @@ watch(procedureId, load);
 </template>
 
 <style scoped>
-.muted {
-  color: #6b7280;
+.mb {
+  margin-bottom: 1rem;
 }
 </style>
