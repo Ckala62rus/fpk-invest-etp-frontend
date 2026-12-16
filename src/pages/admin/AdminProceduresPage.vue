@@ -91,6 +91,50 @@ function onFilter() {
 }
 
 /**
+ * Приводит ввод к маске российского номера: +7 (999) 123-45-67.
+ * @param {string} value Введенное или вставленное значение
+ * @returns {string}
+ */
+function formatCustomerContactPhone(value) {
+    let digits = String(value ?? '').replace(/\D/g, '');
+
+    if (digits.startsWith('8') || digits.startsWith('7')) {
+        digits = digits.slice(1);
+    }
+
+    digits = digits.slice(0, 10);
+
+    if (!digits) {
+        return '';
+    }
+
+    let formatted = '+7';
+    if (digits.length <= 3) {
+        return `${formatted} (${digits}`;
+    }
+
+    formatted += ` (${digits.slice(0, 3)}) ${digits.slice(3, 6)}`;
+    if (digits.length <= 6) {
+        return formatted;
+    }
+
+    formatted += `-${digits.slice(6, 8)}`;
+    if (digits.length <= 8) {
+        return formatted;
+    }
+
+    return `${formatted}-${digits.slice(8, 10)}`;
+}
+
+/**
+ * @param {string} value
+ * @returns {void}
+ */
+function onCustomerContactPhoneInput(value) {
+    form.customer_contact_phone = formatCustomerContactPhone(value);
+}
+
+/**
  * @returns {Promise<void>}
  */
 async function onCreate() {
@@ -251,7 +295,15 @@ watch(() => pagination.page, load);
             <el-input v-model="form.customer_contact_name" />
           </el-form-item>
           <el-form-item label="Телефон заказчика">
-            <el-input v-model="form.customer_contact_phone" type="tel" placeholder="+7 (___) ___-__-__" />
+            <el-input
+              :model-value="form.customer_contact_phone"
+              type="tel"
+              inputmode="tel"
+              autocomplete="tel"
+              maxlength="18"
+              placeholder="+7 (___) ___-__-__"
+              @update:model-value="onCustomerContactPhoneInput"
+            />
           </el-form-item>
           <el-form-item label="Контакт заказчика (email)">
             <el-input v-model="form.customer_contact_email" type="email" />
