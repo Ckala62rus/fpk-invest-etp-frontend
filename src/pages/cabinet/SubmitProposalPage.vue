@@ -20,9 +20,6 @@ const procedure = ref(null);
 /** @type {import('vue').Ref<Array<Record<string, unknown>>>} */
 const customFields = ref([]);
 const fieldValues = reactive({});
-const form = reactive({
-    contract_form_agreed: false,
-});
 
 /**
  * @returns {Promise<void>}
@@ -62,11 +59,6 @@ function buildFieldValuesPayload() {
  * @returns {Promise<void>}
  */
 async function onSubmit() {
-    if (!form.contract_form_agreed) {
-        ElMessage.warning('Нужно согласие с формой договора');
-        return;
-    }
-
     for (const f of customFields.value) {
         if (f.is_required && (fieldValues[f.id] === '' || fieldValues[f.id] == null)) {
             ElMessage.warning(`Заполните поле «${f.label}»`);
@@ -154,9 +146,6 @@ onMounted(loadProcedure);
         </el-form-item>
       </template>
 
-      <el-checkbox v-model="form.contract_form_agreed">
-        Согласен с формой договора
-      </el-checkbox>
     </el-form>
 
     <div class="actions">
