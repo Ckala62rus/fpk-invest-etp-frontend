@@ -13,7 +13,7 @@ import { DOCUMENT_ACCEPT, DOCUMENT_FORMATS_HINT } from '@/constants/documents';
 import { ROLES } from '@/constants/roles';
 import { useAuthStore } from '@/stores/auth';
 import { apiErrorMessage, formatDateTime, toNaiveDateTimeMoscow } from '@/helpers/format';
-import { auctionTradeBadge } from '@/helpers/auctionTrade';
+import { procedureStatusBadge } from '@/helpers/auctionTrade';
 import { confirmAction } from '@/helpers/confirm';
 import { isPdfFile, openBlobInNewTab, saveBlobAsFile } from '@/helpers/files';
 import EtpIconButton from '@/components/ui/EtpIconButton.vue';
@@ -34,9 +34,6 @@ const canCreateAuction = computed(() => canWrite.value
     && isRequestForProposal.value
     && procedure.value?.status === 'completed');
 const creatingAuction = ref(false);
-const tradeBadge = computed(() =>
-    auctionTradeBadge(procedure.value?.auction_trade_status),
-);
 const inviteVisible = ref(false);
 const inviteEmailsText = ref('');
 const inviteAttachments = ref([]);
@@ -397,11 +394,11 @@ watch(id, load);
         · {{ procedure.status_label || procedure.status }}
         · создана {{ formatDateTime(procedure.created_at) }}
       </p>
-      <p v-if="isAuction" class="trade-status">
-        <el-tag :type="tradeBadge.tagType" effect="dark">
-          {{ procedure.auction_trade_status_label || tradeBadge.label }}
+      <p class="trade-status">
+        <el-tag :type="procedureStatusBadge(procedure).tagType" effect="dark">
+          {{ procedureStatusBadge(procedure).label }}
         </el-tag>
-        <span v-if="procedure.auction_is_paused" class="muted">
+        <span v-if="isAuction && procedure.auction_is_paused" class="muted">
           Ставки временно не принимаются
         </span>
       </p>
