@@ -4,7 +4,7 @@
  */
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ElMessage } from 'element-plus';
+import { ElMessage, ElMessageBox } from 'element-plus';
 import { CircleCheck, CircleClose, Download, User, View } from '@element-plus/icons-vue';
 import adminProposalsApi from '@/api/modules/adminProposals';
 import { ROLES } from '@/constants/roles';
@@ -165,14 +165,35 @@ async function admitProposal() {
 }
 
 /**
- * Отклоняет поздно поданное КП без обязательного комментария.
+ * Запрашивает обязательную причину и отклоняет поздно поданное КП.
+ *
  * @returns {Promise<void>}
  */
 async function rejectProposal() {
+    let reason;
+    try {
+        const result = await ElMessageBox.prompt(
+            'Укажите причину отказа. Она будет показана участнику.',
+            'Отклонение КП',
+            {
+                confirmButtonText: 'Отклонить',
+                cancelButtonText: 'Отмена',
+                confirmButtonClass: 'el-button--danger',
+                inputType: 'textarea',
+                inputPlaceholder: 'Причина отказа',
+                inputValidator: (value) => (value?.trim() ? true : 'Укажите причину отказа.'),
+            },
+        );
+        reason = result.value.trim();
+    } catch {
+        return;
+    }
+
     decidingAdmission.value = true;
     try {
         const { data } = await adminProposalsApi.decideAdmission(procedureId.value, proposalId.value, {
             decision: 'reject',
+            reason,
         });
         ElMessage.success(data.message || 'КП отклонено');
         await load();
