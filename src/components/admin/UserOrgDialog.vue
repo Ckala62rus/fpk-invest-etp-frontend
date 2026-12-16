@@ -12,7 +12,7 @@ import { roleLabel } from '@/constants/roles';
 import { userStatusLabel } from '@/constants/admin';
 import { useAuthStore } from '@/stores/auth';
 import { apiErrorMessage, formatDateTime } from '@/helpers/format';
-import { isPdfFile, openBlobInNewTab, saveBlobAsFile } from '@/helpers/files';
+import { isPreviewableFile, openBlobInNewTab, saveBlobAsFile } from '@/helpers/files';
 import EtpIconButton from '@/components/ui/EtpIconButton.vue';
 
 /**
@@ -189,8 +189,8 @@ watch(
             <template #default="{ row }">
               <div class="etp-table-actions">
                 <EtpIconButton
-                  v-if="isPdfFile(row.file_name)"
-                  title="Открыть PDF"
+                  v-if="isPreviewableFile(row.file_name)"
+                  title="Открыть в новой вкладке"
                   @click="onOpenDoc(row)"
                 >
                   <View />

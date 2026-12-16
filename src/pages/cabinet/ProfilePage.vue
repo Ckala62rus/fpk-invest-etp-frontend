@@ -8,7 +8,7 @@ import { Download, View } from '@element-plus/icons-vue';
 import profileApi from '@/api/modules/profile';
 import { ENTITY_TYPES } from '@/constants/procedure';
 import { mapLaravelErrorsToFields, formatDateTime } from '@/helpers/format';
-import { isPdfFile, openBlobInNewTab, saveBlobAsFile } from '@/helpers/files';
+import { isPreviewableFile, openBlobInNewTab, saveBlobAsFile } from '@/helpers/files';
 import { useAuthStore } from '@/stores/auth';
 import { userStatusLabel } from '@/constants/admin';
 import EtpIconButton from '@/components/ui/EtpIconButton.vue';
@@ -213,8 +213,8 @@ onMounted(load);
         <template #default="{ row }">
           <div class="etp-table-actions">
             <EtpIconButton
-              v-if="isPdfFile(row.file_name)"
-              title="Открыть PDF"
+              v-if="isPreviewableFile(row.file_name)"
+              title="Открыть в новой вкладке"
               @click="onOpenDoc(row)"
             >
               <View />

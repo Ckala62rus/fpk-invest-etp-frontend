@@ -10,7 +10,7 @@ import adminProposalsApi from '@/api/modules/adminProposals';
 import { ROLES } from '@/constants/roles';
 import { useAuthStore } from '@/stores/auth';
 import { apiErrorMessage, formatDateTime } from '@/helpers/format';
-import { isPdfFile, openBlobInNewTab, saveBlobAsFile } from '@/helpers/files';
+import { isPreviewableFile, openBlobInNewTab, saveBlobAsFile } from '@/helpers/files';
 import EtpIconButton from '@/components/ui/EtpIconButton.vue';
 import ProposalChat from '@/components/ui/ProposalChat.vue';
 import UserOrgDialog from '@/components/admin/UserOrgDialog.vue';
@@ -335,8 +335,8 @@ watch([procedureId, proposalId], load);
             <template #default="{ row }">
               <div class="etp-table-actions">
                 <EtpIconButton
-                  v-if="isPdfFile(row.file_name)"
-                  title="Открыть PDF в новой вкладке"
+                  v-if="isPreviewableFile(row.file_name)"
+                  title="Открыть в новой вкладке"
                   @click="onOpenDoc(row)"
                 >
                   <View />

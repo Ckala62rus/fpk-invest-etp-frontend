@@ -8,9 +8,9 @@ import proceduresApi from '@/api/modules/procedures';
 import apiClient from '@/api/axios';
 import urls from '@/api/urls';
 import { apiErrorMessage, formatDateTime } from '@/helpers/format';
-import { saveBlobAsFile } from '@/helpers/files';
+import { isPreviewableFile, openBlobInNewTab, saveBlobAsFile } from '@/helpers/files';
 import { useAuthStore } from '@/stores/auth';
-import { Download } from '@element-plus/icons-vue';
+import { Download, View } from '@element-plus/icons-vue';
 import EtpIconButton from '@/components/ui/EtpIconButton.vue';
 import { ElMessage } from 'element-plus';
 import { procedureStatusBadge } from '@/helpers/auctionTrade';
@@ -62,6 +62,25 @@ async function onDownloadProcedureDoc(row) {
         saveBlobAsFile(data, String(row.file_name || 'document'));
     } catch (e) {
         ElMessage.error(apiErrorMessage(e, 'Не удалось скачать файл'));
+    }
+}
+
+/**
+ * @param {Record<string, unknown>} row Документ процедуры
+ * @returns {Promise<void>}
+ */
+async function onOpenProcedureDoc(row) {
+    try {
+        const { data } = await apiClient.get(
+            urls.publicProcedureDocumentDownload(procedureId.value, row.id),
+            {
+                responseType: 'blob',
+                params: { inline: 1 },
+            },
+        );
+        openBlobInNewTab(data);
+    } catch (e) {
+        ElMessage.error(apiErrorMessage(e, 'Не удалось открыть файл'));
     }
 }
 </script>
@@ -120,11 +139,20 @@ async function onDownloadProcedureDoc(row) {
           <p class="muted docs-hint">Конкурсные файлы доступны после входа.</p>
           <el-table :data="procedure.documents" size="small" class="mt">
             <el-table-column prop="file_name" label="Файл" min-width="220" />
-            <el-table-column label="" width="80" fixed="right">
+            <el-table-column label="" width="110" fixed="right">
               <template #default="{ row }">
-                <EtpIconButton title="Скачать" @click="onDownloadProcedureDoc(row)">
-                  <Download />
-                </EtpIconButton>
+                <div class="etp-table-actions">
+                  <EtpIconButton
+                    v-if="isPreviewableFile(row.file_name)"
+                    title="Открыть в новой вкладке"
+                    @click="onOpenProcedureDoc(row)"
+                  >
+                    <View />
+                  </EtpIconButton>
+                  <EtpIconButton title="Скачать" @click="onDownloadProcedureDoc(row)">
+                    <Download />
+                  </EtpIconButton>
+                </div>
               </template>
             </el-table-column>
           </el-table>

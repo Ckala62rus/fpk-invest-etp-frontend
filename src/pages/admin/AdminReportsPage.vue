@@ -4,11 +4,12 @@
  */
 import { computed, onMounted, reactive, ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { Delete, Edit } from '@element-plus/icons-vue';
+import { Delete, Edit, View } from '@element-plus/icons-vue';
 import adminReportsApi from '@/api/modules/adminReports';
 import { ROLES } from '@/constants/roles';
 import { useAuthStore } from '@/stores/auth';
 import { formatDateTime } from '@/helpers/format';
+import { openBlobInNewTab } from '@/helpers/files';
 import EtpIconButton from '@/components/ui/EtpIconButton.vue';
 
 const auth = useAuthStore();
@@ -183,6 +184,19 @@ async function onDownload(runId) {
     }
 }
 
+/**
+ * @param {number} runId ID запуска
+ * @returns {Promise<void>}
+ */
+async function onPreview(runId) {
+    try {
+        const { data } = await adminReportsApi.downloadRun(runId);
+        openBlobInNewTab(data);
+    } catch (e) {
+        ElMessage.error(e?.response?.data?.message || 'Файл ещё не готов');
+    }
+}
+
 onMounted(load);
 </script>
 
@@ -243,14 +257,16 @@ onMounted(load);
         </el-table-column>
         <el-table-column label="" width="120">
           <template #default="{ row }">
-            <el-button
-              v-if="row.file_path"
-              link
-              type="primary"
-              @click="onDownload(row.id)"
-            >
-              Скачать
-            </el-button>
+            <div v-if="row.file_path" class="etp-table-actions">
+              <EtpIconButton
+                v-if="row.format === 'pdf'"
+                title="Открыть в новой вкладке"
+                @click="onPreview(row.id)"
+              >
+                <View />
+              </EtpIconButton>
+              <el-button link type="primary" @click="onDownload(row.id)">Скачать</el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>

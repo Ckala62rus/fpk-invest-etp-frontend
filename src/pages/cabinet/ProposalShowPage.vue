@@ -13,7 +13,7 @@ import { DOCUMENT_ACCEPT, DOCUMENT_FORMATS_HINT } from '@/constants/documents';
 import { rememberProposalId } from '@/helpers/myProposals';
 import { apiErrorMessage, formatDateTime } from '@/helpers/format';
 import { confirmAction } from '@/helpers/confirm';
-import { isPdfFile, openBlobInNewTab, saveBlobAsFile } from '@/helpers/files';
+import { isPreviewableFile, openBlobInNewTab, saveBlobAsFile } from '@/helpers/files';
 import { useAuthStore } from '@/stores/auth';
 import EtpIconButton from '@/components/ui/EtpIconButton.vue';
 import ProposalChat from '@/components/ui/ProposalChat.vue';
@@ -287,8 +287,8 @@ watch(proposalId, load);
           <template #default="{ row }">
             <div class="etp-table-actions">
               <EtpIconButton
-                v-if="isPdfFile(row.file_name)"
-                title="Открыть PDF"
+                v-if="isPreviewableFile(row.file_name)"
+                title="Открыть в новой вкладке"
                 @click="onOpenProcedureDoc(row)"
               >
                 <View />
@@ -319,7 +319,7 @@ watch(proposalId, load);
           <template #default="{ row }">
             <div class="etp-table-actions">
               <EtpIconButton
-                v-if="isPdfFile(row.file_name)"
+                v-if="isPreviewableFile(row.file_name)"
                 title="Открыть в новой вкладке"
                 @click="onOpenDoc(row)"
               >

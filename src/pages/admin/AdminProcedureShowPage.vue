@@ -20,7 +20,7 @@ import { useAuthStore } from '@/stores/auth';
 import { apiErrorMessage, formatDateTime, toNaiveDateTimeMoscow } from '@/helpers/format';
 import { procedureStatusBadge } from '@/helpers/auctionTrade';
 import { confirmAction } from '@/helpers/confirm';
-import { isPdfFile, openBlobInNewTab, saveBlobAsFile } from '@/helpers/files';
+import { isPreviewableFile, openBlobInNewTab, saveBlobAsFile } from '@/helpers/files';
 import EtpIconButton from '@/components/ui/EtpIconButton.vue';
 
 const auth = useAuthStore();
@@ -634,8 +634,8 @@ watch(id, load);
           <template #default="{ row }">
             <div class="etp-table-actions">
               <EtpIconButton
-                v-if="isPdfFile(row.file_name)"
-                title="Открыть PDF"
+                v-if="isPreviewableFile(row.file_name)"
+                title="Открыть в новой вкладке"
                 @click="onOpenDocument(row)"
               >
                 <View />

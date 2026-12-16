@@ -13,6 +13,16 @@ export function isPdfFile(fileName) {
 }
 
 /**
+ * Поддерживает ли браузер предпросмотр файла.
+ *
+ * @param {string|null|undefined} fileName Имя файла
+ * @returns {boolean}
+ */
+export function isPreviewableFile(fileName) {
+    return /\.(?:pdf|avif|bmp|gif|jpe?g|png|webp)$/i.test(String(fileName || ''));
+}
+
+/**
  * Скачивает blob как файл с заданным именем.
  *
  * @param {Blob} blob Данные
