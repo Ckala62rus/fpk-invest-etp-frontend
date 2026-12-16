@@ -46,6 +46,16 @@ const publish = async (id) => {
 };
 
 /**
+ * Создать черновик аукциона по завершённому запросу предложений.
+ * @param {number|string} id ID исходного КП
+ * @returns {Promise<import('axios').AxiosResponse>}
+ */
+const createAuction = async (id) => {
+    await fetchCsrfCookie();
+    return apiClient.post(urls.adminProcedureCreateAuction(id));
+};
+
+/**
  * @param {number|string} id ID
  * @returns {Promise<import('axios').AxiosResponse>}
  */
@@ -69,6 +79,7 @@ export default {
     create,
     update,
     publish,
+    createAuction,
     destroy,
     restore,
 };

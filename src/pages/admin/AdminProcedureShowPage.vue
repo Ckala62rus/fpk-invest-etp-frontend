@@ -30,6 +30,10 @@ const procedure = ref(null);
 /** Лоты и тикер — только для type=auction (не для запроса КП). */
 const isAuction = computed(() => procedure.value?.type === 'auction');
 const isRequestForProposal = computed(() => procedure.value?.type === 'request_for_proposal');
+const canCreateAuction = computed(() => canWrite.value
+    && isRequestForProposal.value
+    && procedure.value?.status === 'completed');
+const creatingAuction = ref(false);
 const tradeBadge = computed(() =>
     auctionTradeBadge(procedure.value?.auction_trade_status),
 );
@@ -250,6 +254,31 @@ async function onSave() {
 }
 
 /**
+ * Создаёт черновик аукциона на основании завершённого КП.
+ * @returns {Promise<void>}
+ */
+async function createAuctionFromRfp() {
+    try {
+        await ElMessageBox.confirm(
+            'Будет создан черновик аукциона с заказчиком, категорией и допущенными участниками. Остальные данные и настройки аукциона не переносятся. Продолжить?',
+            'Создать аукцион по КП',
+            { confirmButtonText: 'Создать аукцион', cancelButtonText: 'Отмена', type: 'warning' },
+        );
+        creatingAuction.value = true;
+        const { data } = await adminProceduresApi.createAuction(id.value);
+        const auction = data.data;
+        ElMessage.success(data.message || 'Черновик аукциона создан');
+        await router.push({ name: 'admin.procedures.show', params: { id: auction.id } });
+    } catch (e) {
+        if (e !== 'cancel' && e !== 'close') {
+            ElMessage.error(apiErrorMessage(e, 'Не удалось создать аукцион'));
+        }
+    } finally {
+        creatingAuction.value = false;
+    }
+}
+
+/**
  * @returns {Promise<void>}
  */
 async function onPublish() {
@@ -385,6 +414,14 @@ watch(id, load);
         >
           Сохранить и опубликовать
         </el-button>
+        <el-button
+          v-if="canCreateAuction"
+          type="warning"
+          :loading="creatingAuction"
+          @click="createAuctionFromRfp"
+        >
+          Создать аукцион по КП
+        </el-button>
         <el-button v-if="canWrite" @click="openInvites">
           Внешние приглашения
         </el-button>
@@ -403,9 +440,50 @@ watch(id, load);
         </el-button>
       </el-space>
 
-       <el-alert
-         class="mb"
-         type="info"
+        <el-alert
+          v-if="isAuction && procedure.source_procedure"
+          class="mb"
+          type="info"
+          :closable="false"
+          show-icon
+        >
+          <template #title>
+            Создан по завершённому КП:
+            <el-link
+              type="primary"
+              @click="router.push({ name: 'admin.procedures.show', params: { id: procedure.source_procedure.id } })"
+            >
+              № {{ procedure.source_procedure.number }}
+            </el-link>
+            <span v-if="procedure.source_procedure.title"> — {{ procedure.source_procedure.title }}</span>
+          </template>
+        </el-alert>
+
+        <el-alert
+          v-if="isRequestForProposal && procedure.created_auctions?.length"
+          class="mb"
+          type="info"
+          :closable="false"
+          show-icon
+        >
+          <template #title>
+            Созданные по этому КП аукционы:
+            <template v-for="(auction, index) in procedure.created_auctions" :key="auction.id">
+              <span v-if="index">, </span>
+              <el-link
+                type="primary"
+                @click="router.push({ name: 'admin.procedures.show', params: { id: auction.id } })"
+              >
+                № {{ auction.number }}
+              </el-link>
+              <span v-if="auction.status_label"> ({{ auction.status_label }})</span>
+            </template>
+          </template>
+        </el-alert>
+
+        <el-alert
+          class="mb"
+          type="info"
         :closable="false"
         show-icon
         title="Настраиваемые поля — анкета участника при подаче КП (ответы видны в карточке КП). Доп. условия — параметры самой процедуры (сроки поставки и т.п.), их задаёт администратор, участник их не заполняет."

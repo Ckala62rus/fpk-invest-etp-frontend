@@ -94,6 +94,7 @@ const urls = {
     adminProcedures: '/admin/procedures',
     adminProcedure: (id) => `/admin/procedures/${id}`,
     adminProcedurePublish: (id) => `/admin/procedures/${id}/publish`,
+    adminProcedureCreateAuction: (id) => `/admin/procedures/${id}/create-auction`,
     adminProcedureRestore: (id) => `/admin/procedures/${id}/restore`,
     adminProcedureDocuments: (procedureId) => `/admin/procedures/${procedureId}/documents`,
     adminProcedureDocumentDownload: (procedureId, documentId) =>
