@@ -13,6 +13,7 @@ import { useAuthStore } from '@/stores/auth';
 import { Download } from '@element-plus/icons-vue';
 import EtpIconButton from '@/components/ui/EtpIconButton.vue';
 import { ElMessage } from 'element-plus';
+import { procedureStatusBadge } from '@/helpers/auctionTrade';
 
 const route = useRoute();
 const router = useRouter();
@@ -86,7 +87,9 @@ async function onDownloadProcedureDoc(row) {
         <p class="meta">
           № {{ procedure.number }}
           · {{ procedure.type_label || procedure.type }}
-          · <el-tag size="small">{{ procedure.status_label || procedure.status }}</el-tag>
+          · <el-tag size="small" :type="procedureStatusBadge(procedure).tagType">
+            {{ procedureStatusBadge(procedure).label }}
+          </el-tag>
         </p>
 
         <el-descriptions :column="1" border class="mt">

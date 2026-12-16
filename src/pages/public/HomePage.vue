@@ -7,6 +7,7 @@ import { useRouter } from 'vue-router';
 import proceduresApi from '@/api/modules/procedures';
 import { PROCEDURE_TYPES, PUBLIC_PROCEDURE_STATUSES } from '@/constants/procedure';
 import { formatDateTime } from '@/helpers/format';
+import { procedureStatusBadge } from '@/helpers/auctionTrade';
 
 const router = useRouter();
 
@@ -149,7 +150,9 @@ watch(() => pagination.page, loadList);
         </el-table-column>
         <el-table-column label="Статус" width="140">
           <template #default="{ row }">
-            <el-tag size="small">{{ row.status_label || row.status }}</el-tag>
+            <el-tag size="small" :type="procedureStatusBadge(row).tagType">
+              {{ procedureStatusBadge(row).label }}
+            </el-tag>
           </template>
         </el-table-column>
         <el-table-column label="Окончание" width="150">
