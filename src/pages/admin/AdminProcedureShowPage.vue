@@ -506,9 +506,9 @@ watch(id, load);
           </el-button>
         </div>
         <AuctionWinners :lots="auctionLots.filter((lot) => lot.winner_user_id || lot.winner)" />
-        <AuctionBidsTable :procedure-id="procedure.id" :lots="auctionLots" :can-write="canWrite" />
         <AuctionPresence :procedure-id="procedure.id" />
         <AuctionProtocols :procedure-id="procedure.id" />
+        <AuctionBidsTable :procedure-id="procedure.id" :lots="auctionLots" :can-write="canWrite" />
       </section>
 
         <el-alert
@@ -749,6 +749,7 @@ watch(id, load);
 
 .auction-overview {
   display: grid;
+  min-width: 0;
   gap: 1rem;
   margin: 1.5rem 0;
   padding: 1.25rem;

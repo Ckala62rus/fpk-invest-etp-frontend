@@ -85,35 +85,37 @@ watch(selectedLotId, loadBids);
       </el-select>
     </div>
 
-    <el-table v-loading="loading" :data="bidRows" size="small" empty-text="Нет ставок" class="details-table">
-      <el-table-column prop="id" label="ID" width="72" />
-      <el-table-column prop="lotName" label="Лот" min-width="150" />
-      <el-table-column prop="amount" label="Сумма" width="110" />
-      <el-table-column label="Статус" width="130">
-        <template #default="{ row }">
-          <el-tag v-if="row.is_lot_winner" type="success" effect="dark" size="small">Победитель</el-tag>
-          <el-tag v-else-if="row.is_cancelled" type="info" size="small">Отменена</el-tag>
-          <span v-else>—</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="ИНН" width="130">
-        <template #default="{ row }">{{ row.user?.inn || '—' }}</template>
-      </el-table-column>
-      <el-table-column label="Организация / ФИО" min-width="180">
-        <template #default="{ row }">{{ row.user?.organization_name || '—' }}</template>
-      </el-table-column>
-      <el-table-column label="Email" min-width="180">
-        <template #default="{ row }">{{ row.user?.email || '—' }}</template>
-      </el-table-column>
-      <el-table-column label="Время" width="170">
-        <template #default="{ row }">{{ formatDateTime(row.created_at) }}</template>
-      </el-table-column>
-      <el-table-column v-if="canWrite" label="" width="110" fixed="right">
-        <template #default="{ row }">
-          <el-button v-if="!row.is_cancelled" link type="danger" @click="openCancel(row.id)">Отменить</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <div class="table-scroll">
+      <el-table v-loading="loading" :data="bidRows" size="small" empty-text="Нет ставок" class="details-table">
+        <el-table-column prop="id" label="ID" width="72" />
+        <el-table-column prop="lotName" label="Лот" min-width="150" />
+        <el-table-column prop="amount" label="Сумма" width="110" />
+        <el-table-column label="Статус" width="130">
+          <template #default="{ row }">
+            <el-tag v-if="row.is_lot_winner" type="success" effect="dark" size="small">Победитель</el-tag>
+            <el-tag v-else-if="row.is_cancelled" type="info" size="small">Отменена</el-tag>
+            <span v-else>—</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="ИНН" width="130">
+          <template #default="{ row }">{{ row.user?.inn || '—' }}</template>
+        </el-table-column>
+        <el-table-column label="Организация / ФИО" min-width="180">
+          <template #default="{ row }">{{ row.user?.organization_name || '—' }}</template>
+        </el-table-column>
+        <el-table-column label="Email" min-width="180">
+          <template #default="{ row }">{{ row.user?.email || '—' }}</template>
+        </el-table-column>
+        <el-table-column label="Время" width="170">
+          <template #default="{ row }">{{ formatDateTime(row.created_at) }}</template>
+        </el-table-column>
+        <el-table-column v-if="canWrite" label="" width="110" fixed="right">
+          <template #default="{ row }">
+            <el-button v-if="!row.is_cancelled" link type="danger" @click="openCancel(row.id)">Отменить</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
 
     <el-dialog v-model="cancelVisible" title="Отмена ставки" width="420px">
       <el-input v-model="cancelReason" type="textarea" :rows="3" placeholder="Причина" />
@@ -126,7 +128,13 @@ watch(selectedLotId, loadBids);
 </template>
 
 <style scoped>
-.bids-heading { align-items: end; }
-.lot-filter { width: min(100%, 290px); }
-@media (max-width: 640px) { .lot-filter { width: 100%; } }
+  .bids-heading { align-items: end; }
+  .lot-filter { width: min(100%, 290px); }
+  .table-scroll {
+    width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+  }
+  .table-scroll :deep(.el-table) { min-width: 1232px; }
+  @media (max-width: 640px) { .lot-filter { width: 100%; } }
 </style>

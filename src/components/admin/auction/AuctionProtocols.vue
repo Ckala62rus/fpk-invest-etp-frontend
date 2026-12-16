@@ -50,11 +50,22 @@ watch(() => props.procedureId, load, { immediate: true });
       </div>
       <el-button text type="primary" @click="load">Обновить</el-button>
     </div>
-    <el-table v-loading="loading" :data="protocols" size="small" empty-text="Нет сформированных протоколов" class="details-table">
-      <el-table-column prop="id" label="ID" width="72" />
-      <el-table-column label="Сформирован" width="180"><template #default="{ row }">{{ formatDateTime(row.generated_at) }}</template></el-table-column>
-      <el-table-column label="Кем" min-width="150"><template #default="{ row }">{{ row.generated_by ? `user #${row.generated_by}` : 'авто' }}</template></el-table-column>
-      <el-table-column label="Файл" width="180" fixed="right"><template #default="{ row }"><el-button link type="primary" @click="withProtocol(row, openBlobInNewTab, 'Не удалось открыть протокол')">Открыть</el-button><el-button link type="primary" @click="withProtocol(row, (data) => saveBlobAsFile(data, `protocol-${procedureId}-${row.id}.pdf`), 'Не удалось скачать протокол')">Скачать</el-button></template></el-table-column>
-    </el-table>
+    <div class="table-scroll">
+      <el-table v-loading="loading" :data="protocols" size="small" empty-text="Нет сформированных протоколов" class="details-table">
+        <el-table-column prop="id" label="ID" width="72" />
+        <el-table-column label="Сформирован" width="180"><template #default="{ row }">{{ formatDateTime(row.generated_at) }}</template></el-table-column>
+        <el-table-column label="Кем" min-width="150"><template #default="{ row }">{{ row.generated_by ? `user #${row.generated_by}` : 'авто' }}</template></el-table-column>
+        <el-table-column label="Файл" width="180" fixed="right"><template #default="{ row }"><el-button link type="primary" @click="withProtocol(row, openBlobInNewTab, 'Не удалось открыть протокол')">Открыть</el-button><el-button link type="primary" @click="withProtocol(row, (data) => saveBlobAsFile(data, `protocol-${procedureId}-${row.id}.pdf`), 'Не удалось скачать протокол')">Скачать</el-button></template></el-table-column>
+      </el-table>
+    </div>
   </section>
 </template>
+
+<style scoped>
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+.table-scroll :deep(.el-table) { min-width: 580px; }
+</style>
