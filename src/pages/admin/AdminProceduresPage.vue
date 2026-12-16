@@ -19,6 +19,7 @@ const router = useRouter();
 
 const canWrite = computed(() => auth.hasRole([ROLES.SUPER_ADMIN, ROLES.TRADE_ADMIN]));
 const canDelete = computed(() => auth.hasRole(ROLES.SUPER_ADMIN));
+const isCreatingRequestForProposal = computed(() => form.type === 'request_for_proposal');
 
 const loading = ref(false);
 const items = ref([]);
@@ -35,6 +36,9 @@ const form = reactive({
     description: '',
     company_id: null,
     classifier_category_id: null,
+    customer_contact_name: '',
+    customer_contact_phone: '',
+    customer_contact_email: '',
     visibility: 'open',
 });
 
@@ -242,6 +246,17 @@ watch(() => pagination.page, load);
             <el-option v-for="c in categories" :key="c.id" :label="c.name" :value="c.id" />
           </el-select>
         </el-form-item>
+        <template v-if="isCreatingRequestForProposal">
+          <el-form-item label="Контакт заказчика (ФИО)">
+            <el-input v-model="form.customer_contact_name" />
+          </el-form-item>
+          <el-form-item label="Телефон заказчика">
+            <el-input v-model="form.customer_contact_phone" type="tel" placeholder="+7 (___) ___-__-__" />
+          </el-form-item>
+          <el-form-item label="Контакт заказчика (email)">
+            <el-input v-model="form.customer_contact_email" type="email" />
+          </el-form-item>
+        </template>
         <el-alert
           v-if="!companies.length || !categories.length"
           type="warning"
