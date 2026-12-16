@@ -24,6 +24,9 @@ const router = useRouter();
 const id = computed(() => route.params.id);
 
 const canWrite = computed(() => auth.hasRole([ROLES.SUPER_ADMIN, ROLES.TRADE_ADMIN]));
+const canEditCore = computed(() => canWrite.value && procedure.value?.capabilities?.can_edit_core === true);
+const canManageDocuments = computed(() => canWrite.value && procedure.value?.capabilities?.can_manage_documents === true);
+const canManuallyClose = computed(() => canWrite.value && procedure.value?.capabilities?.can_manually_close === true);
 const loading = ref(false);
 const saving = ref(false);
 const procedure = ref(null);
@@ -31,9 +34,11 @@ const procedure = ref(null);
 const isAuction = computed(() => procedure.value?.type === 'auction');
 const isRequestForProposal = computed(() => procedure.value?.type === 'request_for_proposal');
 const canCreateAuction = computed(() => canWrite.value
+    && !procedure.value?.manual_closed_at
     && isRequestForProposal.value
     && procedure.value?.status === 'completed');
 const creatingAuction = ref(false);
+const closing = ref(false);
 const inviteVisible = ref(false);
 const inviteEmailsText = ref('');
 const inviteAttachments = ref([]);
@@ -145,7 +150,7 @@ async function load() {
  * @returns {Promise<void>}
  */
 async function onUploadDocument({ raw }) {
-    if (!raw || !canWrite.value) {
+    if (!raw || !canManageDocuments.value) {
         return;
     }
     docUploading.value = true;
@@ -191,6 +196,10 @@ async function onDownloadDocument(row) {
  * @returns {Promise<void>}
  */
 async function onDeleteDocument(documentId) {
+    if (!canManageDocuments.value) {
+        return;
+    }
+
     const ok = await confirmAction('Удалить этот файл документации?', 'Удаление');
     if (!ok) {
         return;
@@ -226,6 +235,10 @@ function procedurePayload() {
  * @returns {Promise<boolean>} Сохранены ли данные
  */
 async function saveProcedure(withMessage = true) {
+    if (!canEditCore.value) {
+        return false;
+    }
+
     saving.value = true;
     try {
         await adminProceduresApi.update(id.value, procedurePayload());
@@ -247,6 +260,30 @@ async function saveProcedure(withMessage = true) {
 async function onSave() {
     if (await saveProcedure()) {
         await load();
+    }
+}
+
+/**
+ * Необратимо закрывает процедуру вручную.
+ * @returns {Promise<void>}
+ */
+async function closeProcedure() {
+    try {
+        await ElMessageBox.confirm(
+            'Сбор будет закрыт без возможности повторного открытия. После закрытия изменение данных и документации станет недоступно. Продолжить?',
+            'Закрыть сбор',
+            { confirmButtonText: 'Закрыть сбор', cancelButtonText: 'Отмена', type: 'warning' },
+        );
+        closing.value = true;
+        const { data } = await adminProceduresApi.close(id.value);
+        ElMessage.success(data.message || 'Процедура закрыта вручную');
+        await load();
+    } catch (e) {
+        if (e !== 'cancel' && e !== 'close') {
+            ElMessage.error(apiErrorMessage(e, 'Не удалось закрыть процедуру'));
+        }
+    } finally {
+        closing.value = false;
     }
 }
 
@@ -405,7 +442,7 @@ watch(id, load);
 
       <el-space wrap class="mb">
         <el-button
-          v-if="canWrite && procedure.status === 'draft'"
+          v-if="canEditCore && procedure.status === 'draft'"
           type="success"
           @click="onPublish"
         >
@@ -419,7 +456,15 @@ watch(id, load);
         >
           Создать аукцион по КП
         </el-button>
-        <el-button v-if="canWrite" @click="openInvites">
+        <el-button
+          v-if="canManuallyClose"
+          type="danger"
+          :loading="closing"
+          @click="closeProcedure"
+        >
+          Закрыть сбор
+        </el-button>
+        <el-button v-if="canManageDocuments" @click="openInvites">
           Внешние приглашения
         </el-button>
         <el-button
@@ -480,7 +525,16 @@ watch(id, load);
         title="Настраиваемые поля — анкета участника при подаче КП (ответы видны в карточке КП). Доп. условия — параметры самой процедуры (сроки поставки и т.п.), их задаёт администратор, участник их не заполняет."
       />
 
-      <el-form v-if="canWrite" label-position="top" @submit.prevent="onSave">
+      <el-alert
+        v-if="procedure.manual_closed_at"
+        class="mb"
+        type="warning"
+        :closable="false"
+        show-icon
+        title="Процедура закрыта вручную. Редактирование основных данных и документации недоступно."
+      />
+
+      <el-form v-if="canEditCore" label-position="top" @submit.prevent="onSave">
         <el-form-item label="Название">
           <el-input v-model="form.title" />
         </el-form-item>
@@ -538,7 +592,7 @@ watch(id, load);
       <h2 class="section-title">Конкурсная документация</h2>
       <p class="muted">{{ DOCUMENT_FORMATS_HINT }}</p>
       <el-upload
-        v-if="canWrite"
+        v-if="canManageDocuments"
         :auto-upload="false"
         :show-file-list="false"
         :accept="DOCUMENT_ACCEPT"
@@ -572,7 +626,7 @@ watch(id, load);
                 <Download />
               </EtpIconButton>
               <EtpIconButton
-                v-if="canWrite"
+                v-if="canManageDocuments"
                 type="danger"
                 title="Удалить"
                 @click="onDeleteDocument(row.id)"
