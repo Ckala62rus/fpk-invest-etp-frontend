@@ -35,6 +35,7 @@ const tradeBadge = computed(() =>
 );
 const inviteVisible = ref(false);
 const inviteEmailsText = ref('');
+const inviteAttachments = ref([]);
 const inviteSending = ref(false);
 
 const procedureDocuments = ref(/** @type {Array<Record<string, unknown>>} */ ([]));
@@ -275,7 +276,30 @@ async function onPublish() {
  */
 function openInvites() {
     inviteEmailsText.value = '';
+    inviteAttachments.value = [];
     inviteVisible.value = true;
+}
+
+/**
+ * Отсекает неподходящие и слишком большие файлы до отправки формы.
+ * @param {{ raw: File }} uploadFile Выбранный файл
+ * @returns {boolean}
+ */
+function validateInviteAttachment(uploadFile) {
+    const allowedExtensions = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'zip'];
+    const extension = uploadFile.raw.name.split('.').pop()?.toLowerCase();
+
+    if (!extension || !allowedExtensions.includes(extension)) {
+        ElMessage.error('Можно приложить PDF, Word, Excel или ZIP');
+        return false;
+    }
+
+    if (uploadFile.raw.size > 5 * 1024 * 1024) {
+        ElMessage.error('Размер одного вложения не должен превышать 5 МБ');
+        return false;
+    }
+
+    return true;
 }
 
 /**
@@ -293,9 +317,31 @@ async function sendInvites() {
         return;
     }
 
+    if (inviteAttachments.value.length > 5) {
+        ElMessage.warning('К приглашению можно приложить не более 5 файлов');
+        return;
+    }
+
+    const totalAttachmentSize = inviteAttachments.value.reduce(
+        (total, attachment) => total + (attachment.raw?.size || 0),
+        0,
+    );
+    if (totalAttachmentSize > 15 * 1024 * 1024) {
+        ElMessage.warning('Общий размер вложений не должен превышать 15 МБ');
+        return;
+    }
+
+    const payload = new FormData();
+    emails.forEach((email) => payload.append('emails[]', email));
+    inviteAttachments.value.forEach((attachment) => {
+        if (attachment.raw instanceof File) {
+            payload.append('attachments[]', attachment.raw);
+        }
+    });
+
     inviteSending.value = true;
     try {
-        const { data } = await adminProcedureExtrasApi.sendExternalInvites(id.value, { emails });
+        const { data } = await adminProcedureExtrasApi.sendExternalInvites(id.value, payload);
         ElMessage.success(data.message || `Приглашения поставлены в очередь (${emails.length})`);
         inviteVisible.value = false;
     } catch (e) {
@@ -484,9 +530,26 @@ watch(id, load);
         <el-input
           v-model="inviteEmailsText"
           type="textarea"
-          :rows="8"
+          :rows="6"
           placeholder="user@example.com"
         />
+        <el-form-item class="mt" label="Файлы в письме (до 5 файлов по 5 МБ)">
+          <el-upload
+            v-model:file-list="inviteAttachments"
+            :auto-upload="false"
+            :before-upload="validateInviteAttachment"
+            :limit="5"
+            multiple
+            accept=".pdf,.doc,.docx,.xls,.xlsx,.zip"
+          >
+            <el-button>Выбрать файлы</el-button>
+            <template #tip>
+              <div class="el-upload__tip">
+                PDF, Word, Excel или ZIP. Общий размер — не более 15 МБ.
+              </div>
+            </template>
+          </el-upload>
+        </el-form-item>
         <template #footer>
           <el-button @click="inviteVisible = false">Отмена</el-button>
           <el-button type="primary" :loading="inviteSending" @click="sendInvites">

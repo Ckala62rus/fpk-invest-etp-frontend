@@ -96,7 +96,7 @@ const deleteCustomField = async (procedureId, fieldId) => {
 
 /**
  * @param {number|string} procedureId ID ТЗП
- * @param {{ emails: string[] }} payload Список email
+ * @param {FormData} payload Email и файлы для вложения
  * @returns {Promise<import('axios').AxiosResponse>}
  */
 const sendExternalInvites = async (procedureId, payload) => {
