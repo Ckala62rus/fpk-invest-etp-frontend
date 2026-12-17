@@ -437,20 +437,26 @@ watch(id, load);
     </el-button>
 
     <template v-if="procedure">
-      <h1>{{ procedure.title }}</h1>
-      <p class="muted">
-        № {{ procedure.number }} · {{ procedure.type_label || procedure.type }}
-        · {{ procedure.status_label || procedure.status }}
-        · создана {{ formatDateTime(procedure.created_at) }}
-      </p>
-      <p class="trade-status">
-        <el-tag :type="procedureStatusBadge(procedure).tagType" effect="dark">
-          {{ procedureStatusBadge(procedure).label }}
-        </el-tag>
-        <span v-if="isAuction && procedure.auction_is_paused" class="muted">
-          Ставки временно не принимаются
-        </span>
-      </p>
+      <header class="procedure-header">
+        <div class="procedure-header__main">
+          <p class="procedure-header__eyebrow">
+            {{ procedure.type_label || procedure.type }} · № {{ procedure.number }}
+          </p>
+          <h1>{{ procedure.title }}</h1>
+          <p class="procedure-header__company">
+            Заказчик: <strong>{{ procedure.company?.name || 'Не указан' }}</strong>
+          </p>
+        </div>
+        <div class="procedure-header__meta">
+          <el-tag :type="procedureStatusBadge(procedure).tagType" effect="light" round>
+            {{ procedureStatusBadge(procedure).label }}
+          </el-tag>
+          <span v-if="procedure.ends_at">Окончание: {{ formatDateTime(procedure.ends_at) }}</span>
+          <span v-if="isAuction && procedure.auction_is_paused" class="procedure-header__paused">
+            Ставки временно не принимаются
+          </span>
+        </div>
+      </header>
 
       <el-space wrap class="mb">
         <el-button
@@ -712,12 +718,66 @@ watch(id, load);
   color: #6b7280;
 }
 
-.trade-status {
+.procedure-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  margin: 0.5rem 0 1.25rem;
+  padding: 0 0 1.25rem;
+  border-bottom: 1px solid #e9edf3;
+}
+
+.procedure-header__main {
+  min-width: 0;
+}
+
+.procedure-header__eyebrow {
+  margin: 0 0 0.35rem;
+  color: #64748b;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.procedure-header h1 {
+  margin: 0;
+  color: #181c32;
+  line-height: 1.3;
+}
+
+.procedure-header__company {
+  margin: 0.45rem 0 0;
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+.procedure-header__meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
-  margin: 0.5rem 0 1rem;
+  justify-content: flex-end;
+  gap: 0.5rem 0.75rem;
+  color: #64748b;
+  font-size: 0.875rem;
+}
+
+.procedure-header__paused {
+  color: #b54708;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .procedure-header {
+    align-items: flex-start;
+    margin-bottom: 1rem;
+  }
+
+  .procedure-header__meta {
+    justify-content: flex-start;
+  }
 }
 
 .mb,
