@@ -7,7 +7,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import adminProposalsApi from '@/api/modules/adminProposals';
 import adminUsersApi from '@/api/modules/adminUsers';
-import proceduresApi from '@/api/modules/procedures';
+import adminProceduresApi from '@/api/modules/adminProcedures';
 import { mapLaravelErrorsToFields } from '@/helpers/format';
 
 const route = useRoute();
@@ -25,7 +25,7 @@ async function load() {
     loading.value = true;
     try {
         const [procedureResponse, usersResponse] = await Promise.all([
-            proceduresApi.show(procedureId.value),
+            adminProceduresApi.show(procedureId.value),
             adminUsersApi.list({ role: 'participant', status: 'active', per_page: 100 }),
         ]);
         procedure.value = procedureResponse.data.data ?? null;
