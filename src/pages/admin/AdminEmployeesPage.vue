@@ -24,11 +24,11 @@ const saving = ref(false);
 const dialogVisible = ref(false);
 const items = ref([]);
 const search = ref('');
-const form = reactive({ login: '', email: '', password: '', password_confirmation: '', roles: [ROLES.TRADE_ADMIN] });
+const form = reactive({ name: '', login: '', email: '', password: '', password_confirmation: '', roles: [ROLES.TRADE_ADMIN] });
 const editVisible = ref(false);
 const editSaving = ref(false);
 const editEmployeeId = ref(null);
-const editForm = reactive({ login: '', email: '' });
+const editForm = reactive({ name: '', login: '', email: '' });
 const blockVisible = ref(false);
 const blockUserId = ref(null);
 const blockForm = reactive({ reason: '', blocked_until: '' });
@@ -50,18 +50,18 @@ async function load() {
 }
 
 function openCreate() {
-    Object.assign(form, { login: '', email: '', password: '', password_confirmation: '', roles: [ROLES.TRADE_ADMIN] });
+    Object.assign(form, { name: '', login: '', email: '', password: '', password_confirmation: '', roles: [ROLES.TRADE_ADMIN] });
     dialogVisible.value = true;
 }
 
 async function createEmployee() {
-    if (!form.login || !form.email || !form.password || !form.password_confirmation || !form.roles.length) {
-        ElMessage.warning('Заполните логин, email, пароль и роль');
+    if (!form.name.trim() || !form.login || !form.email || !form.password || !form.password_confirmation || !form.roles.length) {
+        ElMessage.warning('Заполните ФИО, логин, email, пароль и роль');
         return;
     }
     saving.value = true;
     try {
-        const { data } = await adminEmployeesApi.create(form);
+        const { data } = await adminEmployeesApi.create({ ...form, name: form.name.trim() });
         dialogVisible.value = false;
         ElMessage.success(data.message || 'Сотрудник создан');
         await load();
@@ -74,19 +74,20 @@ async function createEmployee() {
 
 function openEdit(row) {
     editEmployeeId.value = row.id;
+    editForm.name = row.profile?.name || '';
     editForm.login = row.login || '';
     editForm.email = row.email || '';
     editVisible.value = true;
 }
 
 async function updateEmployee() {
-    if (!editForm.login || !editForm.email) {
-        ElMessage.warning('Заполните логин и email');
+    if (!editForm.name.trim() || !editForm.login || !editForm.email) {
+        ElMessage.warning('Заполните ФИО, логин и email');
         return;
     }
     editSaving.value = true;
     try {
-        const { data } = await adminEmployeesApi.update(editEmployeeId.value, editForm);
+        const { data } = await adminEmployeesApi.update(editEmployeeId.value, { ...editForm, name: editForm.name.trim() });
         editVisible.value = false;
         ElMessage.success(data.message || 'Данные сотрудника обновлены');
         await load();
@@ -181,12 +182,15 @@ onMounted(load);
 
     <el-form inline class="filters" @submit.prevent="load">
       <el-form-item label="Поиск">
-        <el-input v-model="search" placeholder="Логин или email" clearable @clear="load" />
+        <el-input v-model="search" placeholder="ФИО, логин или email" clearable @clear="load" />
       </el-form-item>
       <el-button type="primary" @click="load">Найти</el-button>
     </el-form>
 
     <el-table :data="items" empty-text="Сотрудники не найдены" style="width: 100%">
+      <el-table-column label="ФИО" min-width="220">
+        <template #default="{ row }">{{ row.profile?.name || '—' }}</template>
+      </el-table-column>
       <el-table-column prop="login" label="Логин" min-width="160" />
       <el-table-column prop="email" label="Email" min-width="220" />
       <el-table-column label="Роли" min-width="230">
@@ -209,7 +213,7 @@ onMounted(load);
       <el-table-column label="Действия" width="150" fixed="right">
         <template #default="{ row }">
           <div class="etp-table-actions">
-            <EtpIconButton title="Изменить логин и email" @click="openEdit(row)">
+            <EtpIconButton title="Изменить сведения о сотруднике" @click="openEdit(row)">
               <Edit />
             </EtpIconButton>
             <EtpIconButton
@@ -238,6 +242,7 @@ onMounted(load);
 
     <el-dialog v-model="dialogVisible" title="Добавить сотрудника" width="480px" :close-on-click-modal="false">
       <el-form label-position="top">
+        <el-form-item label="ФИО" required><el-input v-model="form.name" placeholder="Например: Иванов Иван Иванович" /></el-form-item>
         <el-form-item label="Логин" required><el-input v-model="form.login" placeholder="Например: ivanov.i" /></el-form-item>
         <el-form-item label="Email" required><el-input v-model="form.email" /></el-form-item>
         <el-form-item label="Пароль" required><el-input v-model="form.password" type="password" show-password /></el-form-item>
@@ -251,8 +256,11 @@ onMounted(load);
       <template #footer><el-button :disabled="saving" @click="dialogVisible = false">Отмена</el-button><el-button type="primary" :loading="saving" @click="createEmployee">Создать</el-button></template>
     </el-dialog>
 
-    <el-dialog v-model="editVisible" title="Изменить данные сотрудника" width="480px" :close-on-click-modal="false">
+    <el-dialog v-model="editVisible" title="Изменить сведения о сотруднике" width="480px" :close-on-click-modal="false">
       <el-form label-position="top" @submit.prevent="updateEmployee">
+        <el-form-item label="ФИО" required>
+          <el-input v-model="editForm.name" placeholder="Например: Иванов Иван Иванович" />
+        </el-form-item>
         <el-form-item label="Логин" required>
           <el-input v-model="editForm.login" placeholder="Например: ivanov.i" />
         </el-form-item>
