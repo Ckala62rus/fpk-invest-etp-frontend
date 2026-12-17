@@ -298,7 +298,7 @@ watch([procedureId, proposalId], load);
             {{ proposal.admission_decision.reason }}
           </el-descriptions-item>
           <el-descriptions-item label="Принял решение">
-            {{ proposal.admission_decision.decided_by_user?.email || '—' }}
+            {{ proposal.admission_decision.decided_by_user?.name || proposal.admission_decision.decided_by_user?.email || '—' }}
           </el-descriptions-item>
           <el-descriptions-item label="Дата решения">
             {{ formatDateTime(proposal.admission_decision.decided_at) }}
