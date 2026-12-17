@@ -17,13 +17,14 @@ const createDraft = async (procedureId, payload) => {
 };
 
 /**
- * Окончательно подать черновик КП.
+ * Подать ранее созданное КП.
  * @param {number|string} proposalId ID КП
+ * @param {Record<string, unknown>} payload Данные КП
  * @returns {Promise<import('axios').AxiosResponse>}
  */
-const submitDraft = async (proposalId) => {
+const submitDraft = async (proposalId, payload) => {
     await fetchCsrfCookie();
-    return apiClient.post(urls.submitProposalDraft(proposalId));
+    return apiClient.post(urls.submitProposalDraft(proposalId), payload);
 };
 
 /**

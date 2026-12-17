@@ -1,6 +1,6 @@
 <script setup>
 /**
- * Создание или открытие черновика КП с настраиваемыми полями участника (custom fields).
+ * Подача КП с настраиваемыми полями участника (custom fields).
  */
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -61,21 +61,23 @@ function buildFieldValuesPayload() {
 async function onSubmit() {
     submitting.value = true;
     try {
-        const { data } = await proposalsApi.createDraft(procedureId.value, {
+        const { data: draftData } = await proposalsApi.createDraft(procedureId.value);
+        const draft = draftData.data ?? {};
+        if (!draft.id) {
+            throw new Error('Не удалось создать КП');
+        }
+
+        const { data } = await proposalsApi.submitDraft(draft.id, {
             contract_form_agreed: true,
             field_values: buildFieldValuesPayload(),
         });
-        const proposal = data.data ?? {};
-        if (proposal.id) {
-            rememberProposalId(proposal.id);
-            ElMessage.success(data.message || 'Черновик КП открыт');
-            await router.push({ name: 'cabinet.proposals.show', params: { id: proposal.id } });
-        } else {
-            ElMessage.success(data.message || 'Черновик КП создан');
-        }
+        const proposal = data.data ?? draft;
+        rememberProposalId(proposal.id);
+        ElMessage.success(data.message || 'КП подано');
+        await router.push({ name: 'cabinet.proposals.show', params: { id: proposal.id } });
     } catch (e) {
         const fields = mapLaravelErrorsToFields(e?.response?.data?.errors || [e?.response?.data?.message]);
-        ElMessage.error(fields.contract_form_agreed || fields._form || Object.values(fields)[0] || 'Не удалось открыть черновик');
+        ElMessage.error(fields.contract_form_agreed || fields._form || Object.values(fields)[0] || 'Не удалось подать КП');
     } finally {
         submitting.value = false;
     }
