@@ -41,6 +41,15 @@ const procedureDocuments = computed(() => {
     return Array.isArray(list) ? list : [];
 });
 const awaitingAdmissionDecision = computed(() => proposal.value?.status === 'submitted');
+const proposalStatusTagType = computed(() => ({
+    draft: 'info',
+    submitted: 'primary',
+    under_review: 'primary',
+    clarification: 'warning',
+    admitted: 'success',
+    winner: 'success',
+    rejected: 'danger',
+}[proposal.value?.status] || 'info'));
 const isProposalOwner = computed(() => (
     auth.isParticipant
     && proposal.value?.user_id != null
@@ -257,12 +266,21 @@ watch(proposalId, load);
     </el-button>
 
     <template v-if="proposal">
-      <h1>КП #{{ proposal.id }}</h1>
-      <p class="muted">
-        {{ proposal.procedure?.number || `Процедура ${proposal.procedure_id}` }}
-        · {{ proposal.status_label || proposal.status }}
-        · подано {{ formatDateTime(proposal.submitted_at) }}
-      </p>
+      <header class="proposal-header">
+        <div class="proposal-header__main">
+          <p class="proposal-header__eyebrow">
+            Коммерческое предложение · {{ proposal.procedure?.type_label || proposal.procedure?.type || 'Процедура' }}
+            · № {{ proposal.procedure?.number || proposal.procedure_id }}
+          </p>
+          <h1>{{ proposal.procedure?.title || `КП #${proposal.id}` }}</h1>
+        </div>
+        <div class="proposal-header__meta">
+          <el-tag :type="proposalStatusTagType" effect="light" round>
+            Статус КП: {{ proposal.status_label || proposal.status }}
+          </el-tag>
+          <span>Подано: {{ formatDateTime(proposal.submitted_at) }}</span>
+        </div>
+      </header>
       <el-alert
         v-if="awaitingAdmissionDecision"
         type="info"
@@ -360,6 +378,51 @@ watch(proposalId, load);
 </template>
 
 <style scoped>
+.proposal-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  margin: 0.5rem 0 1.25rem;
+  padding: 0 0 1.25rem;
+  border-bottom: 1px solid #e9edf3;
+}
+
+.proposal-header__main {
+  min-width: 0;
+}
+
+.proposal-header__eyebrow {
+  margin: 0 0 0.35rem;
+  color: #64748b;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.proposal-header h1 {
+  max-width: 760px;
+  margin: 0;
+  color: #0f172a;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.proposal-header__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem 0.75rem;
+  color: #64748b;
+  font-size: 0.875rem;
+}
+
 .muted {
   color: #6b7280;
 }
@@ -376,5 +439,16 @@ h2 {
 .hint {
   font-size: 0.875rem;
   margin-bottom: 0.5rem;
+}
+
+@media (max-width: 640px) {
+  .proposal-header {
+    align-items: flex-start;
+    margin-bottom: 1rem;
+  }
+
+  .proposal-header__meta {
+    justify-content: flex-start;
+  }
 }
 </style>
