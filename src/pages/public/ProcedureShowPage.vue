@@ -15,6 +15,7 @@ import { Download, View } from '@element-plus/icons-vue';
 import EtpIconButton from '@/components/ui/EtpIconButton.vue';
 import { ElMessage } from 'element-plus';
 import { procedureStatusBadge } from '@/helpers/auctionTrade';
+import { rememberProposalId } from '@/helpers/myProposals';
 
 const route = useRoute();
 const router = useRouter();
@@ -87,7 +88,7 @@ async function onOpenProcedureDoc(row) {
 }
 
 /**
- * Открывает уже поданное КП или страницу подачи нового.
+ * Создаёт или возобновляет черновик КП и открывает его карточку.
  * @returns {Promise<void>}
  */
 async function onPrepareProposal() {
@@ -97,16 +98,14 @@ async function onPrepareProposal() {
 
     openingProposal.value = true;
     try {
-        const { data } = await proposalsApi.index();
-        const proposals = Array.isArray(data.data) ? data.data : [];
-        const proposal = proposals.find((item) => (
-            String(item.procedure_id) === String(procedure.value.id)
-            && !['draft', 'rejected'].includes(item.status)
-        ));
+        const { data } = await proposalsApi.createDraft(procedure.value.id, {});
+        const proposal = data.data ?? {};
+        if (!proposal.id) {
+            throw new Error('Не удалось открыть КП');
+        }
 
-        await router.push(proposal
-            ? { name: 'cabinet.proposals.show', params: { id: proposal.id } }
-            : { name: 'cabinet.propose', params: { id: procedure.value.id } });
+        rememberProposalId(proposal.id);
+        await router.push({ name: 'cabinet.proposals.show', params: { id: proposal.id } });
     } catch (e) {
         ElMessage.error(apiErrorMessage(e, 'Не удалось открыть КП'));
     } finally {
