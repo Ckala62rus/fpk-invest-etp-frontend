@@ -5,6 +5,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import proceduresApi from '@/api/modules/procedures';
+import proposalsApi from '@/api/modules/proposals';
 import apiClient from '@/api/axios';
 import urls from '@/api/urls';
 import { apiErrorMessage, formatDateTime } from '@/helpers/format';
@@ -20,6 +21,7 @@ const router = useRouter();
 const auth = useAuthStore();
 
 const loading = ref(false);
+const openingProposal = ref(false);
 const procedure = ref(null);
 const errorMessage = ref('');
 
@@ -81,6 +83,34 @@ async function onOpenProcedureDoc(row) {
         openBlobInNewTab(data);
     } catch (e) {
         ElMessage.error(apiErrorMessage(e, 'Не удалось открыть файл'));
+    }
+}
+
+/**
+ * Открывает уже поданное КП или страницу подачи нового.
+ * @returns {Promise<void>}
+ */
+async function onPrepareProposal() {
+    if (!procedure.value?.id) {
+        return;
+    }
+
+    openingProposal.value = true;
+    try {
+        const { data } = await proposalsApi.index();
+        const proposals = Array.isArray(data.data) ? data.data : [];
+        const proposal = proposals.find((item) => (
+            String(item.procedure_id) === String(procedure.value.id)
+            && !['draft', 'rejected'].includes(item.status)
+        ));
+
+        await router.push(proposal
+            ? { name: 'cabinet.proposals.show', params: { id: proposal.id } }
+            : { name: 'cabinet.propose', params: { id: procedure.value.id } });
+    } catch (e) {
+        ElMessage.error(apiErrorMessage(e, 'Не удалось открыть КП'));
+    } finally {
+        openingProposal.value = false;
     }
 }
 </script>
@@ -170,9 +200,10 @@ async function onOpenProcedureDoc(row) {
           <el-button
             v-if="auth.isParticipant && procedure.type === 'request_for_proposal'"
             type="primary"
-            @click="router.push({ name: 'cabinet.propose', params: { id: procedure.id } })"
+            :loading="openingProposal"
+            @click="onPrepareProposal"
           >
-            Подготовить КП
+            Подать КП
           </el-button>
           <el-button
             v-if="procedure.type === 'auction'"

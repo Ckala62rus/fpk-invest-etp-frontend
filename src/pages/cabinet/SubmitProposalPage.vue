@@ -27,6 +27,17 @@ const fieldValues = reactive({});
 async function loadProcedure() {
     loading.value = true;
     try {
+        const { data: proposalsData } = await proposalsApi.index();
+        const proposals = Array.isArray(proposalsData.data) ? proposalsData.data : [];
+        const existingProposal = proposals.find((proposal) => (
+            String(proposal.procedure_id) === String(procedureId.value)
+            && !['draft', 'rejected'].includes(proposal.status)
+        ));
+        if (existingProposal?.id) {
+            await router.replace({ name: 'cabinet.proposals.show', params: { id: existingProposal.id } });
+            return;
+        }
+
         const { data } = await proceduresApi.show(procedureId.value);
         procedure.value = data.data ?? null;
         const fields = Array.isArray(procedure.value?.custom_fields)
