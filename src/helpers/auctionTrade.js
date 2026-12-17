@@ -34,7 +34,7 @@ export function procedureStatusBadge(procedure) {
     const map = {
         draft: 'info',
         published: 'primary',
-        accepting: 'success',
+        accepting: 'primary',
         review: 'warning',
         auction_pending: 'warning',
         in_progress: 'primary',
