@@ -12,6 +12,7 @@ import { PROCEDURE_TYPES } from '@/constants/procedure';
 import { ROLES } from '@/constants/roles';
 import { useAuthStore } from '@/stores/auth';
 import { formatDateTime } from '@/helpers/format';
+import { procedureStatusBadge } from '@/helpers/auctionTrade';
 import EtpIconButton from '@/components/ui/EtpIconButton.vue';
 
 const auth = useAuthStore();
@@ -219,8 +220,12 @@ watch(() => pagination.page, load);
       <el-table-column label="Тип" width="140">
         <template #default="{ row }">{{ row.type_label || row.type }}</template>
       </el-table-column>
-      <el-table-column label="Статус" width="140">
-        <template #default="{ row }">{{ row.status_label || row.status }}</template>
+      <el-table-column label="Статус" width="160">
+        <template #default="{ row }">
+          <el-tag :type="procedureStatusBadge(row).tagType" effect="light" round>
+            {{ procedureStatusBadge(row).label }}
+          </el-tag>
+        </template>
       </el-table-column>
       <el-table-column label="Окончание" width="150">
         <template #default="{ row }">{{ formatDateTime(row.ends_at) }}</template>
