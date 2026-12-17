@@ -63,6 +63,20 @@ const sendMessage = async (procedureId, proposalId, payload) => {
 };
 
 /**
+ * Загружает документ к КП от имени контрагента.
+ * @param {number|string} procedureId ID ТЗП
+ * @param {number|string} proposalId ID КП
+ * @param {File} file Файл документа
+ * @returns {Promise<import('axios').AxiosResponse>}
+ */
+const uploadDocument = async (procedureId, proposalId, file) => {
+    await fetchCsrfCookie();
+    const formData = new FormData();
+    formData.append('document', file);
+    return apiClient.post(urls.adminProposalDocuments(procedureId, proposalId), formData);
+};
+
+/**
  * Скачать / открыть документ КП (blob). Доступно после дедлайна приёма.
  * @param {number|string} procedureId ID ТЗП
  * @param {number|string} proposalId ID КП
@@ -86,5 +100,6 @@ export default {
     decideAdmission,
     listMessages,
     sendMessage,
+    uploadDocument,
     downloadDocument,
 };

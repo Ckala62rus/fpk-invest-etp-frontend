@@ -11,6 +11,7 @@ import { ROLES } from '@/constants/roles';
 import { useAuthStore } from '@/stores/auth';
 import { apiErrorMessage, formatDateTime } from '@/helpers/format';
 import { isPreviewableFile, openBlobInNewTab, saveBlobAsFile } from '@/helpers/files';
+import { DOCUMENT_ACCEPT, DOCUMENT_FORMATS_HINT } from '@/constants/documents';
 import EtpIconButton from '@/components/ui/EtpIconButton.vue';
 import ProposalChat from '@/components/ui/ProposalChat.vue';
 import UserOrgDialog from '@/components/admin/UserOrgDialog.vue';
@@ -40,6 +41,11 @@ const canDecideAdmission = computed(() => (
     && !proposal.value?.content_hidden
     && ['submitted', 'under_review'].includes(proposal.value?.status)
 ));
+const canUploadDocuments = computed(() => (
+    auth.hasRole([ROLES.SUPER_ADMIN, ROLES.TRADE_ADMIN])
+    && !proposal.value?.content_hidden
+    && ['draft', 'submitted', 'clarification'].includes(proposal.value?.status)
+));
 
 const loading = ref(false);
 const proposal = ref(null);
@@ -47,6 +53,7 @@ const messages = ref([]);
 const messageText = ref('');
 const sending = ref(false);
 const decidingAdmission = ref(false);
+const uploading = ref(false);
 
 const orgDialogVisible = ref(false);
 /** @type {import('vue').Ref<number|string|null>} */
@@ -98,9 +105,26 @@ async function load() {
 }
 
 /**
- * @param {Record<string, unknown>} row Документ
+ * @param {{ raw: File }} uploadFile Выбранный файл
  * @returns {Promise<void>}
  */
+async function onUpload({ raw }) {
+    if (!raw) {
+        return;
+    }
+
+    uploading.value = true;
+    try {
+        await adminProposalsApi.uploadDocument(procedureId.value, proposalId.value, raw);
+        ElMessage.success('Файл загружен');
+        await load();
+    } catch (e) {
+        ElMessage.error(apiErrorMessage(e, 'Ошибка загрузки'));
+    } finally {
+        uploading.value = false;
+    }
+}
+
 async function onOpenDoc(row) {
     try {
         const { data } = await adminProposalsApi.downloadDocument(
@@ -328,6 +352,18 @@ watch([procedureId, proposalId], load);
         </template>
 
         <h2>Документы КП</h2>
+        <p v-if="canUploadDocuments" class="muted hint">{{ DOCUMENT_FORMATS_HINT }}</p>
+        <el-upload
+          v-if="canUploadDocuments"
+          :auto-upload="false"
+          :show-file-list="false"
+          :accept="DOCUMENT_ACCEPT"
+          :disabled="uploading"
+          class="mb"
+          @change="onUpload"
+        >
+          <el-button :loading="uploading">Загрузить файл</el-button>
+        </el-upload>
         <el-table :data="proposal.documents || []" size="small" empty-text="Нет файлов" class="mb">
           <el-table-column prop="file_name" label="Файл" min-width="220" />
           <el-table-column prop="type" label="Тип" width="120" />
