@@ -6,14 +6,24 @@ import urls from '@/api/urls';
  */
 
 /**
- * Подать КП по процедуре.
+ * Создать или открыть черновик КП по процедуре.
  * @param {number|string} procedureId ID ТЗП
- * @param {Record<string, unknown>} payload SubmitProposalRequest
+ * @param {Record<string, unknown>} payload Данные черновика
  * @returns {Promise<import('axios').AxiosResponse>}
  */
-const submit = async (procedureId, payload) => {
+const createDraft = async (procedureId, payload) => {
     await fetchCsrfCookie();
-    return apiClient.post(urls.submitProposal(procedureId), payload);
+    return apiClient.post(urls.createProposalDraft(procedureId), payload);
+};
+
+/**
+ * Окончательно подать черновик КП.
+ * @param {number|string} proposalId ID КП
+ * @returns {Promise<import('axios').AxiosResponse>}
+ */
+const submitDraft = async (proposalId) => {
+    await fetchCsrfCookie();
+    return apiClient.post(urls.submitProposalDraft(proposalId));
 };
 
 /**
@@ -102,7 +112,8 @@ const sendMessage = async (proposalId, payload) => {
 };
 
 export default {
-    submit,
+    createDraft,
+    submitDraft,
     index,
     show,
     listDocuments,

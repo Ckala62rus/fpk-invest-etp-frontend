@@ -32,6 +32,7 @@ const messages = ref([]);
 const messageText = ref('');
 const sending = ref(false);
 const uploading = ref(false);
+const submittingDraft = ref(false);
 /** @type {ReturnType<typeof setInterval>|null} */
 let pollTimer = null;
 
@@ -41,7 +42,18 @@ const procedureDocuments = computed(() => {
     return Array.isArray(list) ? list : [];
 });
 const awaitingAdmissionDecision = computed(() => proposal.value?.status === 'submitted');
-const canSendChatMessage = computed(() => ['submitted', 'under_review', 'clarification'].includes(proposal.value?.status));
+const isProposalOwner = computed(() => (
+    auth.isParticipant
+    && proposal.value?.user_id != null
+    && String(proposal.value.user_id) === String(auth.user?.id)
+));
+const isDraft = computed(() => proposal.value?.status === 'draft');
+const canSubmitDraft = computed(() => isProposalOwner.value && isDraft.value);
+const canEditDocuments = computed(() => isProposalOwner.value);
+const canSendChatMessage = computed(() => (
+    isProposalOwner.value
+    && ['draft', 'submitted', 'under_review', 'clarification'].includes(proposal.value?.status)
+));
 const chatReadOnlyHint = computed(() => {
     if (proposal.value?.status === 'admitted') {
         return 'КП допущено. Переписка сохранена для истории и доступна только для чтения.';
@@ -208,6 +220,32 @@ async function onDeleteDoc(documentId) {
 /**
  * @returns {Promise<void>}
  */
+async function onSubmitDraft() {
+    const ok = await confirmAction(
+        'После подачи изменить документы и данные КП будет нельзя. Подать КП?',
+        'Подача КП',
+        { confirmText: 'Подать КП' },
+    );
+    if (!ok) {
+        return;
+    }
+
+    submittingDraft.value = true;
+    try {
+        const { data } = await proposalsApi.submitDraft(proposalId.value);
+        await load();
+        const status = proposal.value?.status_label || proposal.value?.status;
+        ElMessage.success(data.message || (status ? `КП подано. Статус: ${status}` : 'КП подано'));
+    } catch (e) {
+        ElMessage.error(apiErrorMessage(e, 'Не удалось подать КП'));
+    } finally {
+        submittingDraft.value = false;
+    }
+}
+
+/**
+ * @returns {Promise<void>}
+ */
 async function onSend() {
     const text = messageText.value.trim();
     if (!text) {
@@ -251,6 +289,17 @@ watch(proposalId, load);
         · {{ proposal.status_label || proposal.status }}
         · подано {{ formatDateTime(proposal.submitted_at) }}
       </p>
+      <section v-if="canSubmitDraft" class="draft-actions">
+        <el-alert
+          type="info"
+          :closable="false"
+          show-icon
+          title="Черновик КП: добавьте документы и при необходимости уточните детали в переписке, затем подайте КП окончательно."
+        />
+        <el-button type="primary" :loading="submittingDraft" @click="onSubmitDraft">
+          Подать КП
+        </el-button>
+      </section>
       <el-alert
         v-if="awaitingAdmissionDecision"
         type="info"
@@ -307,7 +356,7 @@ watch(proposalId, load);
         :auto-upload="false"
         :show-file-list="false"
         :accept="DOCUMENT_ACCEPT"
-        :disabled="uploading"
+        :disabled="uploading || !canEditDocuments"
         @change="onUpload"
       >
         <el-button :loading="uploading">Загрузить файл</el-button>
@@ -328,7 +377,7 @@ watch(proposalId, load);
               <EtpIconButton title="Скачать" @click="onDownloadDoc(row)">
                 <Download />
               </EtpIconButton>
-              <EtpIconButton type="danger" title="Удалить" @click="onDeleteDoc(row.id)">
+              <EtpIconButton v-if="canEditDocuments" type="danger" title="Удалить" @click="onDeleteDoc(row.id)">
                 <Delete />
               </EtpIconButton>
             </div>
@@ -359,6 +408,12 @@ h2 {
 
 .mt {
   margin-top: 0.75rem;
+}
+
+.draft-actions {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1rem 0;
 }
 
 .hint {

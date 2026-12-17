@@ -1,6 +1,6 @@
 <script setup>
 /**
- * Подача КП с настраиваемыми полями участника (custom fields).
+ * Создание или открытие черновика КП с настраиваемыми полями участника (custom fields).
  */
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -59,34 +59,23 @@ function buildFieldValuesPayload() {
  * @returns {Promise<void>}
  */
 async function onSubmit() {
-    for (const f of customFields.value) {
-        if (f.is_required && (fieldValues[f.id] === '' || fieldValues[f.id] == null)) {
-            ElMessage.warning(`Заполните поле «${f.label}»`);
-            return;
-        }
-    }
-
     submitting.value = true;
     try {
-        const { data } = await proposalsApi.submit(procedureId.value, {
+        const { data } = await proposalsApi.createDraft(procedureId.value, {
             contract_form_agreed: true,
             field_values: buildFieldValuesPayload(),
         });
         const proposal = data.data ?? {};
         if (proposal.id) {
             rememberProposalId(proposal.id);
-            ElMessage.success(
-                proposal.status === 'admitted'
-                    ? 'КП подано и автоматически допущено'
-                    : 'КП подано после окончания срока и ожидает решения сотрудника',
-            );
+            ElMessage.success(data.message || 'Черновик КП открыт');
             await router.push({ name: 'cabinet.proposals.show', params: { id: proposal.id } });
         } else {
-            ElMessage.success(data.message || 'КП подано');
+            ElMessage.success(data.message || 'Черновик КП создан');
         }
     } catch (e) {
         const fields = mapLaravelErrorsToFields(e?.response?.data?.errors || [e?.response?.data?.message]);
-        ElMessage.error(fields.contract_form_agreed || fields._form || Object.values(fields)[0] || 'Ошибка подачи');
+        ElMessage.error(fields.contract_form_agreed || fields._form || Object.values(fields)[0] || 'Не удалось открыть черновик');
     } finally {
         submitting.value = false;
     }
@@ -97,7 +86,7 @@ onMounted(loadProcedure);
 
 <template>
   <div class="etp-card" v-loading="loading">
-    <h1>Подача КП</h1>
+    <h1>Подготовка КП</h1>
     <p v-if="procedure" class="muted">
       {{ procedure.number }} — {{ procedure.title }}
       ({{ procedure.type_label || procedure.type }})
@@ -149,7 +138,7 @@ onMounted(loadProcedure);
     </el-form>
 
     <div class="actions">
-      <el-button type="primary" :loading="submitting" @click="onSubmit">Подать КП</el-button>
+      <el-button type="primary" :loading="submitting" @click="onSubmit">Открыть черновик КП</el-button>
       <el-button @click="$router.back()">Назад</el-button>
     </div>
   </div>

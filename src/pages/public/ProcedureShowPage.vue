@@ -168,11 +168,11 @@ async function onOpenProcedureDoc(row) {
 
         <div v-if="auth.isAuth" class="actions mt">
           <el-button
-            v-if="procedure.type === 'request_for_proposal'"
+            v-if="auth.isParticipant && procedure.type === 'request_for_proposal'"
             type="primary"
             @click="router.push({ name: 'cabinet.propose', params: { id: procedure.id } })"
           >
-            Подать КП
+            Подготовить КП
           </el-button>
           <el-button
             v-if="procedure.type === 'auction'"

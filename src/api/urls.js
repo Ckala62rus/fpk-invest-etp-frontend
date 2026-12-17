@@ -56,7 +56,8 @@ const urls = {
 
     // --- КП (участник) ---
     myProposals: '/proposals',
-    submitProposal: (procedureId) => `/procedures/${procedureId}/proposals`,
+    createProposalDraft: (procedureId) => `/procedures/${procedureId}/proposals/draft`,
+    submitProposalDraft: (proposalId) => `/proposals/${proposalId}/submit`,
     proposal: (id) => `/proposals/${id}`,
     proposalDocuments: (proposalId) => `/proposals/${proposalId}/documents`,
     proposalDocument: (proposalId, documentId) => `/proposals/${proposalId}/documents/${documentId}`,
