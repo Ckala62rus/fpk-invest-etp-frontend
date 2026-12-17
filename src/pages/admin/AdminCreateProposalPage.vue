@@ -19,7 +19,7 @@ const procedure = ref(null);
 const participants = ref([]);
 const customFields = ref([]);
 const fieldValues = reactive({});
-const form = reactive({ participant_id: null, contract_form_agreed: false });
+const form = reactive({ participant_id: null });
 
 async function load() {
     loading.value = true;
@@ -42,7 +42,7 @@ async function load() {
 function payload() {
     return {
         participant_id: form.participant_id,
-        contract_form_agreed: form.contract_form_agreed,
+        contract_form_agreed: true,
         field_values: customFields.value.map((field) => ({
             procedure_custom_field_id: field.id,
             value: fieldValues[field.id] === '' || fieldValues[field.id] === undefined ? null : String(fieldValues[field.id]),
@@ -53,10 +53,6 @@ function payload() {
 async function onSubmit() {
     if (!form.participant_id) {
         ElMessage.warning('Выберите контрагента');
-        return;
-    }
-    if (!form.contract_form_agreed) {
-        ElMessage.warning('Подтвердите согласие контрагента с формой договора');
         return;
     }
     for (const field of customFields.value) {
@@ -112,7 +108,6 @@ onMounted(load);
           <el-input v-else v-model="fieldValues[field.id]" type="textarea" :rows="2" />
         </el-form-item>
       </template>
-      <el-checkbox v-model="form.contract_form_agreed">Контрагент согласен с формой договора</el-checkbox>
     </el-form>
     <div class="actions">
       <el-button type="primary" :loading="submitting" @click="onSubmit">Создать КП</el-button>
