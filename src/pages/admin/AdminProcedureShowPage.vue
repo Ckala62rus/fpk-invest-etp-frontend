@@ -743,9 +743,14 @@ watch(id, load);
 }
 
 .procedure-header h1 {
+  max-width: 760px;
   margin: 0;
-  color: #181c32;
-  line-height: 1.3;
+  color: #0f172a;
+  font-size: clamp(1.7rem, 3vw, 2.25rem);
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+  text-wrap: balance;
 }
 
 .procedure-header__company {
