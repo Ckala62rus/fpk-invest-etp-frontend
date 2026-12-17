@@ -49,10 +49,6 @@ export function saveBlobAsFile(blob, fileName) {
  */
 export function openBlobInNewTab(blob) {
     const url = URL.createObjectURL(blob);
-    const win = window.open(url, '_blank', 'noopener,noreferrer');
-    if (!win) {
-        // Блокировщик попапов — скачиваем как fallback
-        saveBlobAsFile(blob, 'document');
-    }
+    window.open(url, '_blank', 'noopener,noreferrer');
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }

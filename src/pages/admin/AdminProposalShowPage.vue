@@ -333,9 +333,6 @@ watch([procedureId, proposalId], load);
       <template v-else>
         <el-descriptions :column="1" border class="mb">
           <el-descriptions-item label="Участник">{{ proposal.participant_name }}</el-descriptions-item>
-          <el-descriptions-item label="Согласие с формой договора">
-            {{ formatDateTime(proposal.contract_form_agreed_at) }}
-          </el-descriptions-item>
         </el-descriptions>
 
         <template v-if="proposal.field_values?.length">
