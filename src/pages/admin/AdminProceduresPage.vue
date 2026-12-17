@@ -36,9 +36,7 @@ const form = reactive({
     description: '',
     company_id: null,
     classifier_category_id: null,
-    customer_contact_name: '',
     customer_contact_phone: '',
-    customer_contact_email: '',
     visibility: 'open',
 });
 
@@ -291,9 +289,6 @@ watch(() => pagination.page, load);
           </el-select>
         </el-form-item>
         <template v-if="isCreatingRequestForProposal">
-          <el-form-item label="Контакт заказчика (ФИО)">
-            <el-input v-model="form.customer_contact_name" />
-          </el-form-item>
           <el-form-item label="Телефон заказчика">
             <el-input
               :model-value="form.customer_contact_phone"
@@ -304,9 +299,6 @@ watch(() => pagination.page, load);
               placeholder="+7 (___) ___-__-__"
               @update:model-value="onCustomerContactPhoneInput"
             />
-          </el-form-item>
-          <el-form-item label="Контакт заказчика (email)">
-            <el-input v-model="form.customer_contact_email" type="email" />
           </el-form-item>
         </template>
         <el-alert

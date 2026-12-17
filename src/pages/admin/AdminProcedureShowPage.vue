@@ -57,9 +57,7 @@ const docUploading = ref(false);
 const form = reactive({
     title: '',
     description: '',
-    customer_contact_name: '',
     customer_contact_phone: '',
-    customer_contact_email: '',
     starts_at: '',
     ends_at: '',
 });
@@ -135,9 +133,7 @@ async function load() {
         if (procedure.value) {
             form.title = procedure.value.title || '';
             form.description = procedure.value.description || '';
-            form.customer_contact_name = procedure.value.customer_contact_name || '';
             form.customer_contact_phone = formatCustomerContactPhone(procedure.value.customer_contact_phone);
-            form.customer_contact_email = procedure.value.customer_contact_email || '';
             form.starts_at = toNaiveDateTimeMoscow(procedure.value.starts_at);
             form.ends_at = toNaiveDateTimeMoscow(procedure.value.ends_at);
         }
@@ -238,11 +234,9 @@ function procedurePayload() {
     return {
         title: form.title,
         description: form.description,
-        customer_contact_name: form.customer_contact_name || null,
         ...(isRequestForProposal.value
             ? { customer_contact_phone: form.customer_contact_phone || null }
             : {}),
-        customer_contact_email: form.customer_contact_email || null,
         starts_at: form.starts_at || null,
         ends_at: form.ends_at || null,
     };
@@ -559,9 +553,6 @@ watch(id, load);
         <el-form-item label="Описание">
           <el-input v-model="form.description" type="textarea" :rows="4" />
         </el-form-item>
-        <el-form-item label="Контакт заказчика (ФИО)">
-          <el-input v-model="form.customer_contact_name" />
-        </el-form-item>
         <el-form-item v-if="isRequestForProposal" label="Телефон заказчика">
           <el-input
             :model-value="form.customer_contact_phone"
@@ -572,9 +563,6 @@ watch(id, load);
             placeholder="+7 (___) ___-__-__"
             @update:model-value="onCustomerContactPhoneInput"
           />
-        </el-form-item>
-        <el-form-item label="Контакт заказчика (email)">
-          <el-input v-model="form.customer_contact_email" />
         </el-form-item>
         <el-row :gutter="16">
           <el-col :span="12">
