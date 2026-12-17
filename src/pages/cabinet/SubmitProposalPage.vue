@@ -72,23 +72,21 @@ function buildFieldValuesPayload() {
 async function onSubmit() {
     submitting.value = true;
     try {
-        const { data: draftData } = await proposalsApi.createDraft(procedureId.value);
-        const draft = draftData.data ?? {};
-        if (!draft.id) {
-            throw new Error('Не удалось создать КП');
-        }
-
-        const { data } = await proposalsApi.submitDraft(draft.id, {
+        const { data } = await proposalsApi.createDraft(procedureId.value, {
             contract_form_agreed: true,
             field_values: buildFieldValuesPayload(),
         });
-        const proposal = data.data ?? draft;
+        const proposal = data.data ?? {};
+        if (!proposal.id) {
+            throw new Error('Не удалось создать КП');
+        }
+
         rememberProposalId(proposal.id);
-        ElMessage.success(data.message || 'КП подано');
+        ElMessage.success('Карточка КП открыта');
         await router.push({ name: 'cabinet.proposals.show', params: { id: proposal.id } });
     } catch (e) {
         const fields = mapLaravelErrorsToFields(e?.response?.data?.errors || [e?.response?.data?.message]);
-        ElMessage.error(fields.contract_form_agreed || fields._form || Object.values(fields)[0] || 'Не удалось подать КП');
+        ElMessage.error(fields.contract_form_agreed || fields._form || Object.values(fields)[0] || 'Не удалось открыть карточку КП');
     } finally {
         submitting.value = false;
     }
@@ -151,7 +149,7 @@ onMounted(loadProcedure);
     </el-form>
 
     <div class="actions">
-      <el-button type="primary" :loading="submitting" @click="onSubmit">Подать КП</el-button>
+      <el-button type="primary" :loading="submitting" @click="onSubmit">Открыть карточку КП</el-button>
       <el-button @click="$router.back()">Назад</el-button>
     </div>
   </div>

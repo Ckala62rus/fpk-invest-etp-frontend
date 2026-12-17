@@ -32,6 +32,7 @@ const messages = ref([]);
 const messageText = ref('');
 const sending = ref(false);
 const uploading = ref(false);
+const submittingDraft = ref(false);
 /** @type {ReturnType<typeof setInterval>|null} */
 let pollTimer = null;
 
@@ -40,6 +41,7 @@ const procedureDocuments = computed(() => {
     const list = proposal.value?.procedure?.documents;
     return Array.isArray(list) ? list : [];
 });
+const isDraft = computed(() => proposal.value?.status === 'draft');
 const awaitingAdmissionDecision = computed(() => proposal.value?.status === 'submitted');
 const proposalStatusTagType = computed(() => ({
     draft: 'info',
@@ -229,6 +231,38 @@ async function onDeleteDoc(documentId) {
 /**
  * @returns {Promise<void>}
  */
+async function onSubmitDraft() {
+    const ok = await confirmAction(
+        'После подачи КП будет направлено администратору на рассмотрение. Подать КП?',
+        'Подача КП',
+        { confirmText: 'Подать КП' },
+    );
+    if (!ok) {
+        return;
+    }
+
+    submittingDraft.value = true;
+    try {
+        const fieldValues = (proposal.value?.field_values || []).map((field) => ({
+            procedure_custom_field_id: field.procedure_custom_field_id,
+            value: field.value ?? null,
+        }));
+        const { data } = await proposalsApi.submitDraft(proposalId.value, {
+            contract_form_agreed: true,
+            field_values: fieldValues,
+        });
+        proposal.value = data.data ?? proposal.value;
+        ElMessage.success(data.message || 'КП подано');
+    } catch (e) {
+        ElMessage.error(apiErrorMessage(e, 'Не удалось подать КП'));
+    } finally {
+        submittingDraft.value = false;
+    }
+}
+
+/**
+ * @returns {Promise<void>}
+ */
 async function onSend() {
     const text = messageText.value.trim();
     if (!text) {
@@ -281,6 +315,15 @@ watch(proposalId, load);
           <span>Подано: {{ formatDateTime(proposal.submitted_at) }}</span>
         </div>
       </header>
+      <section v-if="isDraft" class="draft-actions">
+        <el-alert
+          type="info"
+          :closable="false"
+          show-icon
+          title="Черновик КП: добавьте документы и используйте переписку с администратором. Когда всё готово — подайте КП."
+        />
+        <el-button type="primary" :loading="submittingDraft" @click="onSubmitDraft">Подать КП</el-button>
+      </section>
       <el-alert
         v-if="awaitingAdmissionDecision"
         type="info"
@@ -434,6 +477,12 @@ h2 {
 
 .mt {
   margin-top: 0.75rem;
+}
+
+.draft-actions {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
 }
 
 .hint {
