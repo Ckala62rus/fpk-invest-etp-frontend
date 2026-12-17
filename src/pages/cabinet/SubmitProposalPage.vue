@@ -138,7 +138,7 @@ onMounted(loadProcedure);
     </el-form>
 
     <div class="actions">
-      <el-button type="primary" :loading="submitting" @click="onSubmit">Открыть черновик КП</el-button>
+      <el-button type="primary" :loading="submitting" @click="onSubmit">Подать КП</el-button>
       <el-button @click="$router.back()">Назад</el-button>
     </div>
   </div>
